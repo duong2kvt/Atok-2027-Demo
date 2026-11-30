@@ -5,7 +5,7 @@ import checkIcon from '../../assets/icon-check-circle.svg';
 import chest from '../../assets/chest.webp';
 import { AnimatedNumber, Button } from '../../components/primitives';
 import { formatAtok, formatClock, formatDuration, formatKm } from '../../lib/format';
-import { DAILY_REWARD_CONFIG as C } from './config';
+import type { Rules } from './config';
 import { bonusKindFor, nextResetAt, todayTotal } from './engine';
 import { useDailyReward } from './store';
 
@@ -13,7 +13,7 @@ const spring = { type: 'spring' as const, stiffness: 420, damping: 36 };
 
 /** "Inset quest tile" – Daily reward card on Home (Figma 2290:48598). */
 export function DailyRewardCard() {
-  const { now, state, phase, upcoming, checkIn, openSheet } = useDailyReward();
+  const { now, state, phase, upcoming, checkIn, openSheet, rules } = useDailyReward();
   const remainingToday = nextResetAt(state) - now;
   const showDistance = state.checkIns.length >= 2;
 
@@ -28,7 +28,7 @@ export function DailyRewardCard() {
   } else if (phase.kind === 'cooldown') {
     label = `Next Check-in: ${formatDuration(phase.unlockAt - now)}`;
   } else if (phase.kind === 'distance') {
-    label = `Reach ${C.distanceTiers[0].km} Km to check-in`;
+    label = phase.unlockAt ? `Next Check-in: ${formatDuration(phase.unlockAt - now)}` : `Reach ${rules.distanceTiers[0].km} Km to check-in`;
   } else {
     label = `New rewards in ${formatDuration(phase.resetAt - now)}`;
   }
@@ -71,7 +71,7 @@ export function DailyRewardCard() {
               exit={{ opacity: 0, height: 0 }}
               transition={{ ...spring, opacity: { duration: 0.25 } }}
             >
-              <DistanceTracker km={state.distanceKm} />
+              <DistanceTracker km={state.distanceKm} rules={rules} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -98,8 +98,8 @@ export function DailyRewardCard() {
 }
 
 /** Distance bonus tracker (Figma 2357:68482). */
-function DistanceTracker({ km }: { km: number }) {
-  const tiers = C.distanceTiers;
+function DistanceTracker({ km, rules }: { km: number; rules: Rules }) {
+  const tiers = rules.distanceTiers;
   return (
     <div className="distance">
       <div className="distance__head">

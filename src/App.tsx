@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { DemoPanel } from './demo/DemoPanel';
 import { BonusSheet } from './features/daily-reward/BonusSheet';
 import { RewardScreen } from './features/daily-reward/RewardScreen';
+import { BonusPage } from './features/daily-reward/v2/BonusPage';
 import { DailyRewardProvider, useDailyReward } from './features/daily-reward/store';
 import { HomeScreen } from './screens/HomeScreen';
 
@@ -17,7 +18,7 @@ export default function App() {
 const DEVICE_W = 390;
 const DEVICE_H = 844;
 
-/** Presentation stage: demo controls on the left, the phone on the right. */
+/** Presentation stage: the phone on the left, demo controls on the right. */
 function Stage() {
   const scale = useDeviceScale();
   const [panelOpen, setPanelOpen] = useState(false);
@@ -27,9 +28,6 @@ function Stage() {
       <div className={`stage__panel ${panelOpen ? 'is-open' : ''}`}>
         <DemoPanel />
       </div>
-      <button className="stage__panel-toggle" onClick={() => setPanelOpen((v) => !v)}>
-        {panelOpen ? 'Đóng' : 'Demo controls'}
-      </button>
       <div className="stage__device-area">
         <div className="device" style={{ width: DEVICE_W * scale, height: DEVICE_H * scale }}>
           <div className="device__screen" style={{ transform: `scale(${scale})` }}>
@@ -37,15 +35,43 @@ function Stage() {
           </div>
         </div>
       </div>
+      <button className="stage__panel-toggle" onClick={() => setPanelOpen((v) => !v)}>
+        {panelOpen ? 'Đóng' : 'Demo controls'}
+      </button>
     </div>
   );
 }
 
 function PhoneApp() {
-  const { screen, toast } = useDailyReward();
+  const { screen, toast, page, demo } = useDailyReward();
   return (
     <div className="phone">
-      <HomeScreen />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={demo}
+          className="phone__layer phone__layer--home"
+          initial={{ opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.985 }}
+          transition={{ duration: 0.22 }}
+        >
+          <HomeScreen />
+        </motion.div>
+      </AnimatePresence>
+      <AnimatePresence>
+        {page && (
+          <motion.div
+            key={page}
+            className="phone__layer phone__layer--page"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', stiffness: 360, damping: 38 }}
+          >
+            <BonusPage kind={page} />
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {screen === 'reward' && (
           <motion.div

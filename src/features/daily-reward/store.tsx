@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DAILY_REWARD_CONFIG as C, type BonusKind } from './config';
+import { DEFAULT_AVATAR_LEVEL, INITIAL_BALANCE, RULES, type BonusKind, type DemoId, type Rules } from './config';
 import {
   createDay,
   dayStartFor,
+  firstReward,
+  isTrackingDistance,
   nextResetAt,
   normalize,
   phaseOf,
@@ -17,9 +19,11 @@ import { formatAtok, formatKm } from '../../lib/format';
 /* Persistence                                                         */
 /* ------------------------------------------------------------------ */
 
-const STORAGE_KEY = 'atok.daily-reward.demo.v1';
+const STORAGE_KEY = 'atok.daily-reward.demo.v2';
 
-type Persisted = { offsetMs: number; state: DailyRewardState; log: LogEntry[] };
+export type LogEntry = { at: number; text: string };
+type DemoData = { offsetMs: number; state: DailyRewardState; log: LogEntry[] };
+type Persisted = { demo: DemoId; d1: DemoData; d2: DemoData };
 
 function load(): Persisted | null {
   try {
@@ -38,17 +42,17 @@ function save(p: Persisted) {
   }
 }
 
-/** Simulated clock offset so the demo always opens on "today, 07:00:00". */
-function initialOffset(): number {
+/** Simulated clock offset so each demo opens on "today, 07:00:00". */
+function freshDemo(rules: Rules): DemoData {
   const real = Date.now();
   const d = new Date(real);
-  d.setHours(C.dayStartHour, 0, 0, 0);
-  return d.getTime() - real;
+  d.setHours(rules.dayStartHour, 0, 0, 0);
+  const offsetMs = d.getTime() - real;
+  return { offsetMs, state: createDay(real + offsetMs, rules, INITIAL_BALANCE), log: [] };
 }
 
-function freshPersisted(): Persisted {
-  const offsetMs = initialOffset();
-  return { offsetMs, state: createDay(Date.now() + offsetMs, C.initialBalance), log: [] };
+function freshPersisted(demo: DemoId = 'd1'): Persisted {
+  return { demo, d1: freshDemo(RULES.d1), d2: freshDemo(RULES.d2) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -56,31 +60,39 @@ function freshPersisted(): Persisted {
 /* ------------------------------------------------------------------ */
 
 export type Screen = 'home' | 'reward';
-export type LogEntry = { at: number; text: string };
+export type Page = 'avatar' | 'distance' | null;
 export type Preset = 'first' | 'second' | 'third' | 'done';
 
 type Ctx = {
+  demo: DemoId;
+  rules: Rules;
   now: number;
   state: DailyRewardState;
   phase: Phase;
   upcoming: number;
+  tracking: boolean;
   screen: Screen;
+  page: Page;
   pendingReward: number;
   sheet: BonusKind | null;
   toast: string | null;
   balanceBump: number;
   autoWalk: boolean;
   log: LogEntry[];
+  setDemo: (d: DemoId) => void;
   checkIn: () => void;
   collect: () => void;
   openSheet: (k: BonusKind) => void;
   closeSheet: () => void;
+  openPage: (p: Exclude<Page, null>) => void;
+  closePage: () => void;
   showToast: (t: string) => void;
   // demo controls
   skipWait: () => void;
   skipToNextDay: () => void;
   addDistance: (km: number) => void;
   setAutoWalk: (v: boolean) => void;
+  setAvatarLevel: (level: number) => void;
   jumpTo: (p: Preset) => void;
   reset: () => void;
 };
@@ -101,18 +113,22 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const [persisted, setPersisted] = useState<Persisted>(() => load() ?? freshPersisted());
   const [realNow, setRealNow] = useState(() => Date.now());
   const [screen, setScreen] = useState<Screen>('home');
+  const [page, setPage] = useState<Page>(null);
   const [pendingReward, setPendingReward] = useState(0);
   const [sheet, setSheet] = useState<BonusKind | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [balanceBump, setBalanceBump] = useState(0);
   const [autoWalk, setAutoWalk] = useState(false);
 
-  const now = realNow + persisted.offsetMs;
-  const state = useMemo(() => normalize(persisted.state, now), [persisted.state, now]);
-  const phase = phaseOf(state, now);
-  const upcoming = upcomingReward(state);
+  const demo = persisted.demo;
+  const rules = RULES[demo];
+  const data = persisted[demo];
+  const now = realNow + data.offsetMs;
+  const state = useMemo(() => normalize(data.state, now, rules), [data.state, now, rules]);
+  const phase = phaseOf(state, now, rules);
+  const upcoming = upcomingReward(state, rules);
+  const tracking = isTrackingDistance(state, rules);
 
-  // Tick the clock.
   useEffect(() => {
     const id = window.setInterval(() => setRealNow(Date.now()), 250);
     return () => window.clearInterval(id);
@@ -120,19 +136,20 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
 
   // Persist the day roll-over and every change.
   useEffect(() => {
-    if (state !== persisted.state) setPersisted((p) => ({ ...p, state }));
-  }, [state, persisted.state]);
+    if (state !== data.state) setPersisted((p) => ({ ...p, [p.demo]: { ...p[p.demo], state } }));
+  }, [state, data.state]);
   useEffect(() => save(persisted), [persisted]);
 
-  const nowRef = useRef(now);
-  nowRef.current = now;
-
   const update = useCallback(
-    (fn: (p: Persisted, now: number) => Persisted, logText?: string) =>
+    (fn: (d: DemoData, now: number, rules: Rules) => DemoData, logText?: string) =>
       setPersisted((p) => {
-        const next = fn({ ...p, state: normalize(p.state, nowRef.current) }, nowRef.current);
+        const r = RULES[p.demo];
+        const cur = p[p.demo];
+        const t = Date.now() + cur.offsetMs;
+        const next = fn({ ...cur, state: normalize(cur.state, t, r) }, t, r);
         const at = Date.now() + next.offsetMs;
-        return logText ? { ...next, log: [{ at, text: logText }, ...next.log].slice(0, 40) } : next;
+        const log = logText ? [{ at, text: logText }, ...next.log].slice(0, 40) : next.log;
+        return { ...p, [p.demo]: { ...next, log } };
       }),
     [],
   );
@@ -144,25 +161,38 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
+  const resetUi = () => {
+    setScreen('home');
+    setSheet(null);
+    setPage(null);
+    setAutoWalk(false);
+  };
+
   /* ---------------- user actions ---------------- */
 
+  const setDemo = useCallback((d: DemoId) => {
+    resetUi();
+    setPersisted((p) => ({ ...p, demo: d }));
+  }, []);
+
   const checkIn = useCallback(() => {
-    const p = phaseOf(state, now);
+    const p = phaseOf(state, now, rules);
     if (p.kind !== 'ready') return;
-    const amount = upcomingReward(state);
+    const amount = upcomingReward(state, rules);
     const label = ['1st', '2nd', '3rd'][p.index];
     update(
-      (pp, t) => ({ ...pp, state: { ...pp.state, checkIns: [...pp.state.checkIns, { at: t, amount }] } }),
+      (d, t) => ({ ...d, state: { ...d.state, checkIns: [...d.state.checkIns, { at: t, amount }] } }),
       `${label} check-in · +${formatAtok(amount)} ATOK`,
     );
     setPendingReward(amount);
     setSheet(null);
+    setPage(null);
     setScreen('reward');
-  }, [state, now, update]);
+  }, [state, now, rules, update]);
 
   const collect = useCallback(() => {
     const amount = pendingReward;
-    update((pp) => ({ ...pp, state: { ...pp.state, balance: round4(pp.state.balance + amount) } }));
+    update((d) => ({ ...d, state: { ...d.state, balance: round4(d.state.balance + amount) } }));
     setScreen('home');
     setBalanceBump((b) => b + 1);
   }, [pendingReward, update]);
@@ -170,107 +200,127 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   /* ---------------- demo controls ---------------- */
 
   const skipWait = useCallback(() => {
-    const p = phaseOf(state, now);
+    const p = phaseOf(state, now, rules);
     let target: number | null = null;
     if (p.kind === 'cooldown') target = p.unlockAt;
+    else if (p.kind === 'distance' && p.unlockAt) target = p.unlockAt;
     else if (p.kind === 'done') target = p.resetAt;
     if (target === null) return;
     const delta = target - now + 50;
-    update((pp) => ({ ...pp, offsetMs: pp.offsetMs + delta }), `⏩ Tua nhanh ${Math.round(delta / 60000)} phút`);
-  }, [state, now, update]);
+    update((d) => ({ ...d, offsetMs: d.offsetMs + delta }), `⏩ Tua nhanh ${Math.round(delta / 60000)} phút`);
+  }, [state, now, rules, update]);
 
   const skipToNextDay = useCallback(() => {
     const delta = nextResetAt(state) - now + 50;
-    update((pp) => ({ ...pp, offsetMs: pp.offsetMs + delta }), '⏩ Sang ngày mới (07:00) – reset daily reward');
+    update((d) => ({ ...d, offsetMs: d.offsetMs + delta }), '⏩ Sang ngày mới (07:00) – reset daily reward');
   }, [state, now, update]);
 
   const addDistance = useCallback(
     (km: number) => {
-      if (state.checkIns.length !== 2) return;
+      if (!isTrackingDistance(state, rules)) return;
       update(
-        (pp) => ({ ...pp, state: { ...pp.state, distanceKm: round4(Math.min(99, pp.state.distanceKm + km)) } }),
+        (d) => ({ ...d, state: { ...d.state, distanceKm: round4(Math.min(99, d.state.distanceKm + km)) } }),
         km >= 1 ? `🏃 +${formatKm(km)} km` : undefined,
       );
     },
-    [state.checkIns.length, update],
+    [state, rules, update],
   );
 
   // Auto-walk simulation: 0.1 km every 250ms (≈ 0.4 km/s).
   useEffect(() => {
     if (!autoWalk) return;
-    if (state.checkIns.length !== 2 || state.distanceKm >= 12.4) {
+    if (!tracking || state.distanceKm >= 14) {
       setAutoWalk(false);
       return;
     }
     const id = window.setInterval(() => addDistance(0.1), 250);
     return () => window.clearInterval(id);
-  }, [autoWalk, state.checkIns.length, state.distanceKm, addDistance]);
+  }, [autoWalk, tracking, state.distanceKm, addDistance]);
+
+  const setAvatarLevel = useCallback(
+    (level: number) => {
+      const lv = Math.max(1, Math.min(100, Math.round(level)));
+      update((d) => ({ ...d, state: { ...d.state, avatarLevel: lv } }));
+    },
+    [update],
+  );
 
   const jumpTo = useCallback(
     (preset: Preset) => {
-      setScreen('home');
-      setSheet(null);
-      setAutoWalk(false);
-      update((pp, t) => {
-        const ds = dayStartFor(t);
-        const at = (h: number) => ds + h * 3_600_000;
-        let checkIns: DailyRewardState['checkIns'] = [];
-        let simNow = at(0);
-        if (preset === 'second') {
-          checkIns = [{ at: at(0), amount: C.rewards.first }];
-          simNow = at(4);
-        } else if (preset === 'third') {
-          checkIns = [
-            { at: at(0), amount: C.rewards.first },
-            { at: at(11), amount: C.rewards.second },
-          ];
-          simNow = at(11);
-        } else if (preset === 'done') {
-          checkIns = [
-            { at: at(0), amount: C.rewards.first },
-            { at: at(11), amount: C.rewards.second },
-            { at: at(13.5), amount: 0.0198 },
-          ];
-          simNow = at(13.5);
-        }
-        const offsetMs = simNow - Date.now();
-        return { ...pp, offsetMs, state: { dayStart: ds, checkIns, distanceKm: preset === 'done' ? 4.2 : 0, balance: pp.state.balance } };
-      }, `↪ Nhảy tới: ${{ first: '1st check-in', second: '2nd check-in', third: '3rd check-in', done: 'Hoàn thành ngày' }[preset]}`);
+      resetUi();
+      update(
+        (d, t, r) => {
+          const ds = dayStartFor(t, r.dayStartHour);
+          const at = (h: number) => ds + h * 3_600_000;
+          const first = { at: at(0), amount: firstReward(d.state, r) };
+          const second = { at: at(4), amount: r.base };
+          let checkIns: DailyRewardState['checkIns'] = [];
+          let simNow = at(0);
+          let distanceKm = 0;
+          if (preset === 'second') {
+            checkIns = [first];
+            simNow = at(4);
+            distanceKm = r.distanceTracking === 'fromDayStart' ? 2.4 : 0;
+          } else if (preset === 'third') {
+            checkIns = [first, second];
+            simNow = r.thirdRequiresCooldown ? at(8) : at(4);
+            distanceKm = r.distanceTracking === 'fromDayStart' ? 5.2 : 0;
+          } else if (preset === 'done') {
+            checkIns = [first, second, { at: at(8.5), amount: round4((r.base * 1) / 100) }];
+            simNow = at(8.5);
+            distanceKm = 4.2;
+          }
+          return {
+            ...d,
+            offsetMs: simNow - Date.now(),
+            state: { ...d.state, dayStart: ds, checkIns, distanceKm },
+          };
+        },
+        `↪ Nhảy tới: ${{ first: '1st check-in', second: '2nd check-in', third: '3rd check-in', done: 'Hoàn thành ngày' }[preset]}`,
+      );
     },
     [update],
   );
 
   const reset = useCallback(() => {
-    setScreen('home');
-    setSheet(null);
-    setAutoWalk(false);
-    setPersisted(freshPersisted());
+    resetUi();
+    setPersisted((p) => ({ ...p, [p.demo]: freshDemo(RULES[p.demo]) }));
   }, []);
 
   const value: Ctx = {
+    demo,
+    rules,
     now,
     state,
     phase,
     upcoming,
+    tracking,
     screen,
+    page,
     pendingReward,
     sheet,
     toast,
     balanceBump,
     autoWalk,
-    log: persisted.log,
+    log: data.log,
+    setDemo,
     checkIn,
     collect,
     openSheet: setSheet,
     closeSheet: () => setSheet(null),
+    openPage: setPage,
+    closePage: () => setPage(null),
     showToast,
     skipWait,
     skipToNextDay,
     addDistance,
     setAutoWalk,
+    setAvatarLevel,
     jumpTo,
     reset,
   };
 
   return <DailyRewardContext.Provider value={value}>{children}</DailyRewardContext.Provider>;
 }
+
+export { DEFAULT_AVATAR_LEVEL };

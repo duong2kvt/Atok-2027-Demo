@@ -320,11 +320,14 @@ body {
 
 .walk__head {
   display: flex;
+  gap: 12px;
   justify-content: space-between;
   align-items: baseline;
 }
 
 .walk__head strong {
+  flex: none;
+  white-space: nowrap;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
@@ -392,7 +395,7 @@ body {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* rules */
+/* rules + log */
 
 .rules {
   margin: 0;
@@ -405,6 +408,32 @@ body {
   color: rgba(255, 255, 255, 0.75);
 }
 
+.log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.log li {
+  display: flex;
+  gap: 8px;
+}
+
+.log time {
+  flex: none;
+  color: rgba(255, 255, 255, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.log__empty {
+  color: rgba(255, 255, 255, 0.4);
+}
 
 .panel__reset {
   display: flex;
@@ -484,4 +513,64 @@ body {
     top: calc(22vh - 52px);
     writing-mode: horizontal-tb;
   }
+}
+
+/* segmented control */
+
+.segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.segmented__item {
+  position: relative;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.segmented__item.is-active {
+  color: #121212;
+}
+
+.segmented__thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.segmented__label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.segmented__item kbd {
+  margin-left: 0;
+}
+
+.segmented__item.is-active kbd {
+  border-color: rgba(0, 0, 0, 0.2);
+  color: rgba(0, 0, 0, 0.5);
+}
+
+.range {
+  width: 100%;
+  accent-color: #0f73ff;
 }

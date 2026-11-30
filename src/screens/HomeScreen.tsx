@@ -20,11 +20,12 @@ import tabProfile from '../assets/tab-profile.svg';
 import { AtokToken } from '../components/AtokToken';
 import { AnimatedNumber, HomeIndicator, StatusBar } from '../components/primitives';
 import { DailyRewardCard } from '../features/daily-reward/DailyRewardCard';
+import { DailyRewardCardV2 } from '../features/daily-reward/v2/DailyRewardCardV2';
 import { useDailyReward } from '../features/daily-reward/store';
 import { formatBalance } from '../lib/format';
 
 export function HomeScreen() {
-  const { now, showToast } = useDailyReward();
+  const { now, showToast, demo } = useDailyReward();
   const soon = (what: string) => () => showToast(`${what} – out of demo scope`);
 
   return (
@@ -37,7 +38,7 @@ export function HomeScreen() {
 
         <main className="home__body">
           <div className="home__section">
-            <DailyRewardCard />
+            {demo === 'd1' ? <DailyRewardCard /> : <DailyRewardCardV2 />}
           </div>
 
           <section className="home__section">
