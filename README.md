@@ -32,7 +32,9 @@ npm run build:standalone # build lại file 1-trang trong dist-standalone/index.
 | Điện thoại (phải) | App thật: Check-in → màn nhận thưởng (motion từ Figma) → Collect → số dư tăng, nút chuyển sang đếm ngược. Nút **Bonus** mở bottom sheet tương ứng từng lần check-in (kéo xuống / chạm nền để đóng). |
 | Bảng điều khiển (trái) | **⏩ Bỏ qua thời gian chờ** (phím `N`), **Tua nhanh tự động** 1 phút/s · 10 phút/s · 40 phút/s (phím `F`, thanh progress chạy theo và tự dừng khi tới lượt check-in), **Mô phỏng di chuyển** +1 km (`D`) / +4 km / tự động đi, **Nhảy nhanh** tới từng trạng thái, **Reset** (`R`). Có tóm tắt logic của từng bản demo. |
 
-Trên điện thoại (màn hẹp < 720px hoặc điện thoại xoay ngang), bảng điều khiển thu gọn thành **nút menu nổi** (góc phải dưới, kéo thả để đổi vị trí; chấm xanh = đang tua/tự đi). Chạm để mở bottom sheet, đóng bằng ✕, chạm nền tối hoặc vuốt thanh tiêu đề xuống. Trên desktop vẫn hiển thị panel bên trái như cũ.
+Trên điện thoại (màn hẹp < 720px hoặc điện thoại xoay ngang), demo chạy **như một app thật**: màn hình giãn theo đúng chiều rộng và chiều cao của máy (không còn viền trắng trên máy dài 20:9 như Redmi Note 13), tự co giãn khi thanh địa chỉ trình duyệt ẩn/hiện, chặn kéo-để-tải-lại và phóng to, ẩn thanh home giả của iOS. Trên Android, lần chạm đầu tiên sẽ bật **toàn màn hình** (ẩn thanh trình duyệt + thanh hệ thống); có nút bật/tắt trong bảng điều khiển. Bảng điều khiển thu gọn thành **nút menu nổi** (góc phải dưới, kéo thả để đổi vị trí; chấm xanh = đang tua/tự đi), chạm để mở bottom sheet, đóng bằng ✕, chạm nền tối hoặc vuốt thanh tiêu đề xuống. Trên desktop vẫn hiển thị panel bên trái như cũ.
+
+Mẹo: mở file `Atok-Daily-Reward-Demo.html` trực tiếp (hoặc qua `npm run dev` trong cùng mạng LAN) để có trải nghiệm toàn màn hình tốt nhất; trang artifact trên claude.ai có thể chặn chế độ toàn màn hình.
 
 Trạng thái được lưu trong trình duyệt (localStorage) nên refresh không mất tiến trình; bấm Reset để làm lại từ 07:00.
 

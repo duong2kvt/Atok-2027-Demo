@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
  * Confetti burst for the reward screen (Demo 02).
@@ -65,11 +65,19 @@ function weighted<T extends { weight: number }>(list: T[]): T {
   return list[list.length - 1];
 }
 
-export function Confetti({ width = 390, height = 844, play = true }: { width?: number; height?: number; play?: boolean }) {
+export function Confetti({ play = true }: { play?: boolean }) {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 
+  // size to the screen it sits in (390 × the phone's current height)
+  useLayoutEffect(() => {
+    const host = ref.current?.parentElement;
+    setBox({ width: host?.clientWidth || 390, height: host?.clientHeight || 844 });
+  }, []);
+
   useEffect(() => {
-    if (!play) return;
+    if (!play || !box) return;
+    const { width, height } = box;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
@@ -159,7 +167,7 @@ export function Confetti({ width = 390, height = 844, play = true }: { width?: n
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [width, height, play]);
+  }, [box, play]);
 
-  return <canvas ref={ref} className="confetti-canvas" style={{ width, height }} aria-hidden />;
+  return <canvas ref={ref} className="confetti-canvas" style={box ?? undefined} aria-hidden />;
 }

@@ -37,7 +37,7 @@ h3 {
 .phone {
   position: relative;
   width: 390px;
-  height: 844px;
+  height: var(--phone-h, 844px);
   overflow: hidden;
   background: var(--c-canvas);
   color: var(--c-strongest);
@@ -1854,4 +1854,16 @@ h3 {
 
 .home--v2 .discovery__item img {
   mix-blend-mode: multiply;
+}
+
+/* ---------- Running as an "app" on a real phone ---------- */
+
+/* Android draws its own gesture bar – the iOS home indicator would be a fake second one. */
+.is-app .home-indicator span {
+  visibility: hidden;
+}
+
+.is-app .home-indicator {
+  height: calc(12px + env(safe-area-inset-bottom));
+  padding: 0;
 }

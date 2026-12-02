@@ -22,18 +22,22 @@ const DEVICE_H = 844;
 /** Presentation stage: demo controls beside the phone on desktop, a floating menu on phones. */
 function Stage() {
   const isMobile = useIsMobile();
-  const scale = useDeviceScale(isMobile);
+  const { scale, height, fill } = useDeviceScale(isMobile);
+  useAppChrome(isMobile);
 
   return (
-    <div className={`stage ${isMobile ? 'stage--mobile' : ''}`}>
+    <div className={`stage ${isMobile ? 'stage--mobile' : ''} ${fill ? 'stage--fill' : ''}`}>
       {!isMobile && (
         <div className="stage__panel">
           <DemoPanel />
         </div>
       )}
       <div className="stage__device-area">
-        <div className="device" style={{ width: DEVICE_W * scale, height: DEVICE_H * scale }}>
-          <div className="device__screen" style={{ transform: `scale(${scale})` }}>
+        <div className="device" style={{ width: DEVICE_W * scale, height: height * scale }}>
+          <div
+            className="device__screen"
+            style={{ transform: `scale(${scale})`, ['--phone-h' as string]: `${height}px` }}
+          >
             <PhoneApp />
           </div>
         </div>
@@ -50,6 +54,7 @@ function MobileDemoMenu() {
   const bounds = useRef<HTMLDivElement>(null);
   const busy = fastForward > 0 || autoWalk;
   const sheetDrag = useDragControls();
+  const fs = useFullscreen();
 
   useEffect(() => {
     if (!open) return;
@@ -113,6 +118,11 @@ function MobileDemoMenu() {
               }}
             >
               <SheetHeader onClose={() => setOpen(false)} onGrab={(e) => sheetDrag.start(e)} />
+              {fs.supported && (
+                <button type="button" className="demo-sheet__fs" onClick={fs.toggle}>
+                  {fs.on ? '⤡ Thoát toàn màn hình' : '⤢ Toàn màn hình (như app thật)'}
+                </button>
+              )}
               <div className="demo-sheet__body">
                 <DemoPanel />
               </div>
@@ -140,6 +150,61 @@ function SheetHeader({ onClose, onGrab }: { onClose: () => void; onGrab: (e: Rea
       </button>
     </div>
   );
+}
+
+/**
+ * Phones: make the page feel like an installed app – no pull-to-refresh / overscroll,
+ * no double-tap zoom, status-bar colour matching the app, and (Android) real full screen
+ * on the first tap, hiding the browser and system bars.
+ */
+function useAppChrome(mobile: boolean) {
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-app', mobile);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    meta?.setAttribute('content', mobile ? '#ffffff' : '#0e0e10');
+    if (!mobile) return;
+    const onFirstTap = () => {
+      if (sessionStorage.getItem('atok.fs.off') === '1') return;
+      void enterFullscreen();
+    };
+    window.addEventListener('pointerup', onFirstTap, { once: true });
+    return () => window.removeEventListener('pointerup', onFirstTap);
+  }, [mobile]);
+}
+
+export const fullscreenSupported = () =>
+  typeof document !== 'undefined' && !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+
+export async function enterFullscreen() {
+  if (!fullscreenSupported() || document.fullscreenElement) return;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    // keep portrait like a phone app (Android Chrome; ignored elsewhere)
+    await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> })
+      .lock?.('portrait')
+      .catch(() => {});
+  } catch {
+    /* not allowed (e.g. inside an iframe) – stay in the browser */
+  }
+}
+
+function useFullscreen() {
+  const [on, setOn] = useState(() => !!document.fullscreenElement);
+  useEffect(() => {
+    const f = () => setOn(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', f);
+    return () => document.removeEventListener('fullscreenchange', f);
+  }, []);
+  const toggle = () => {
+    if (document.fullscreenElement) {
+      sessionStorage.setItem('atok.fs.off', '1');
+      void document.exitFullscreen();
+    } else {
+      sessionStorage.removeItem('atok.fs.off');
+      void enterFullscreen();
+    }
+  };
+  return { on, toggle, supported: fullscreenSupported() };
 }
 
 const MOBILE_QUERY = '(max-width: 719px), (pointer: coarse) and (max-height: 500px)';
@@ -218,21 +283,41 @@ function PhoneApp() {
   );
 }
 
-/** Fit the 390×844 device into the viewport (full-bleed on real phones). */
+/**
+ * Fit the device into the viewport.
+ * Desktop: the 390×844 device, scaled down to fit beside the panel.
+ * Phones: behave like a native app – the screen is scaled to the viewport WIDTH and its
+ * height stretches to fill the whole viewport (no letterboxing on tall 20:9 phones such as
+ * the Redmi Note 13), following the browser bars as they show / hide.
+ */
 function useDeviceScale(mobile: boolean) {
   const compute = () => {
-    const w = window.innerWidth;
+    const vv = window.visualViewport;
+    const w = vv?.width ?? window.innerWidth;
     const h = window.innerHeight;
-    if (mobile) return Math.min(w / DEVICE_W, h / DEVICE_H);
-    return Math.min(1, (h - 48) / DEVICE_H, (w - 460) / DEVICE_W);
+    if (mobile) {
+      const scale = w / DEVICE_W;
+      const height = h / scale;
+      // very short viewports (landscape phone): fall back to the fixed device, centred
+      if (height < 640) {
+        const s = Math.min(w / DEVICE_W, h / DEVICE_H);
+        return { scale: s, height: DEVICE_H, fill: false };
+      }
+      return { scale, height, fill: true };
+    }
+    return { scale: Math.min(1, (h - 48) / DEVICE_H, (w - 460) / DEVICE_W), height: DEVICE_H, fill: false };
   };
-  const [scale, setScale] = useState(compute);
+  const [size, setSize] = useState(compute);
   useEffect(() => {
-    const onResize = () => setScale(compute());
+    const onResize = () => setSize(compute());
     onResize();
     window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mobile]);
-  return scale;
+  return size;
 }

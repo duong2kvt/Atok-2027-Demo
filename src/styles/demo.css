@@ -38,7 +38,7 @@ body {
 
 .device__screen {
   width: 390px;
-  height: 844px;
+  height: var(--phone-h, 844px);
   transform-origin: top left;
   border-radius: 40px;
   overflow: hidden;
@@ -450,6 +450,51 @@ body {
 }
 
 /* ---------- Phones: full-bleed device + floating demo menu ---------- */
+
+html.is-app,
+html.is-app body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #fff;
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.is-app #root {
+  position: fixed;
+  inset: 0;
+}
+
+.stage--fill {
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+}
+
+.stage--fill .stage__device-area {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.stage--mobile:not(.stage--fill) {
+  align-items: center;
+  background: #0e0e10;
+}
+
+.demo-sheet__fs {
+  flex: none;
+  margin: 12px 20px 0;
+  height: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
 
 .stage--mobile {
   padding: 0;
