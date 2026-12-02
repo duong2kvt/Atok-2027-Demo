@@ -46,7 +46,7 @@ Segmented **Demo 01 / Demo 02** ở đầu bảng điều khiển (phím `1` / `
 - 3 ô chỉ số: **Assets** (BDR 1.81 ATOK từ 2 Digital Editions), **Avatar** (% theo level), **Distance** (km + vòng 3 nấc). Chạm từng ô → trang giải thích (Basic daily rewards / Avatar bonus / Distance bonus) với nhãn **Current**.
 - Lần 1 = Avatar bonus: % level × 1.81 (Level 80 → 8% = 0.1448). Lần 2 = 1.81 ATOK. Lần 3 = Distance bonus 1/2/3% × 1.81 tại 4/8/12 km.
 - Quãng đường tính ngay từ 07:00, chỉ trả thưởng ở lần 3; lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.
-- Màn nhận thưởng có **pháo giấy** theo video tham khảo (02/12): một luồng bắn lên từ giữa đáy màn hình, nở thành đám giấy ở phía trên rồi rơi lả xuống chậm; mảnh giấy nhỏ dạng sao, vuông, chữ nhật, chấm, bầu dục và dải mảnh, màu đỏ / hồng / xanh cyan.
+- Màn nhận thưởng có **pháo giấy** theo video tham khảo (02/12): một luồng bắn lên từ giữa đáy màn hình, nở thành đám giấy ở phía trên rồi rơi lả xuống chậm; mảnh giấy là các mảnh giấy cong lấy từ Figma "Confetti 2" (node 3332:83200), 6 màu hồng / đỏ / tím / vàng / xanh lá / xanh dương.
 - Sau khi bấm **Collect** sẽ hiện pop-up **Personal Mission** (Bonus ATOK). **Not now** để tắt; **More ATOK** chỉ là demo UI.
 - Bảng điều khiển có thanh kéo **Avatar level** để xem bonus lần 1 thay đổi.
 
