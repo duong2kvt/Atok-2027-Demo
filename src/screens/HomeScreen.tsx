@@ -29,7 +29,7 @@ export function HomeScreen() {
   const soon = (what: string) => () => showToast(`${what} – out of demo scope`);
 
   return (
-    <div className="home">
+    <div className={`home ${demo === 'd2' ? 'home--v2' : ''}`}>
       <div className="home__scroll">
         <div className="home__top">
           <StatusBar now={now} />

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import atokSymbol from '../assets/atok-symbol.svg';
 import { RULES, type DemoId } from '../features/daily-reward/config';
 import { avatarPercent, distanceReward, firstReward, nextResetAt } from '../features/daily-reward/engine';
@@ -7,6 +7,13 @@ import { useDailyReward, type Preset } from '../features/daily-reward/store';
 import { formatAtok, formatClock, formatDateTime, formatDuration, formatKm } from '../lib/format';
 
 type StepStatus = 'done' | 'ready' | 'waiting' | 'locked';
+
+/** Auto fast-forward speeds: simulated time per real second. */
+const FF_SPEEDS = [
+  { speed: 60, label: '1 phút/s' },
+  { speed: 600, label: '10 phút/s' },
+  { speed: 2400, label: '40 phút/s' },
+];
 
 const RULE_NOTES: Record<DemoId, string[]> = {
   d1: [
@@ -16,12 +23,13 @@ const RULE_NOTES: Record<DemoId, string[]> = {
     'Nút Bonus mở bottom sheet tương ứng với lần check-in hiện tại.',
   ],
   d2: [
-    'Daily reward bắt đầu lúc 07:00 và reset lúc 07:00 sáng hôm sau.',
-    'Thanh progress phía trên thể hiện 3 mốc check-in và quá trình chờ 4 tiếng giữa các mốc.',
-    'Lần 1 = Avatar bonus (% theo level Avatar × 1.98). Lần 2 = Basic daily reward 1.98 ATOK.',
+    'Daily reward bắt đầu lúc 07:00 và reset lúc 07:00 sáng hôm sau. Số lớn trên card là tổng ATOK đã nhận trong ngày.',
+    'Thanh check-in progress thể hiện 3 mốc và quá trình chờ 4 tiếng giữa các mốc. Mốc 3 hiện "???" cho tới khi nhận.',
+    'Lần 1 = Avatar bonus (% theo level Avatar × 1.81). Lần 2 = Basic daily reward 1.81 ATOK (2 Digital Editions).',
     'Quãng đường được tính ngay khi vào app (từ 07:00), nhưng chỉ nhận thưởng ở lần 3: 4 km = 1%, 8 km = 2%, 12 km = 3%.',
     'Lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.',
-    'Chạm vào ô Avatar / Distance để mở trang giải thích bonus.',
+    'Chạm vào ô Assets / Avatar / Distance để mở trang giải thích bonus.',
+    'Màn nhận thưởng có pháo giấy; sau khi Collect sẽ hiện pop-up Personal Mission (bấm Not now để tắt).',
   ],
 };
 
@@ -29,6 +37,7 @@ export function DemoPanel() {
   const d = useDailyReward();
   const { now, state, phase, rules, demo } = d;
   const n = state.checkIns.length;
+  const [ffSpeed, setFfSpeed] = useState(600);
 
   // Keyboard shortcuts for presenting: N = skip wait, D = +1 km, R = reset, 1/2 = switch demo
   useEffect(() => {
@@ -36,6 +45,7 @@ export function DemoPanel() {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (k === 'n') d.skipWait();
+      if (k === 'f') d.setFastForward(d.fastForward ? 0 : ffSpeed);
       if (k === 'd') d.addDistance(1);
       if (k === 'r') d.reset();
       if (k === '1') d.setDemo('d1');
@@ -43,7 +53,7 @@ export function DemoPanel() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [d]);
+  }, [d, ffSpeed]);
 
   const meta =
     demo === 'd1'
@@ -173,6 +183,35 @@ export function DemoPanel() {
           <kbd>N</kbd>
         </motion.button>
         <p className="panel__hint">{skipHint}</p>
+
+        <div className={`ff ${canSkip ? '' : 'is-disabled'}`}>
+          <div className="ff__head">
+            <span className="panel__label">Tua nhanh tự động</span>
+            {d.fastForward > 0 && <span className="ff__live">● Đang tua ×{d.fastForward}</span>}
+          </div>
+          <div className="ff__row">
+            <button
+              className={`panel-btn ff__toggle ${d.fastForward ? 'is-on' : ''}`}
+              disabled={!canSkip}
+              onClick={() => d.setFastForward(d.fastForward ? 0 : ffSpeed)}
+            >
+              {d.fastForward ? '❚❚ Dừng' : '▶ Tua'}
+              <kbd>F</kbd>
+            </button>
+            {FF_SPEEDS.map((s) => (
+              <button
+                key={s.speed}
+                className={`chip ff__speed ${ffSpeed === s.speed ? 'is-active' : ''}`}
+                onClick={() => {
+                  setFfSpeed(s.speed);
+                  if (d.fastForward) d.setFastForward(s.speed);
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className={`walk ${d.tracking ? '' : 'is-disabled'}`}>
           <div className="walk__head">

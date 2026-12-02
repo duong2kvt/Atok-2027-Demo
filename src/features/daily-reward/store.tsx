@@ -60,7 +60,7 @@ function freshPersisted(demo: DemoId = 'd1'): Persisted {
 /* ------------------------------------------------------------------ */
 
 export type Screen = 'home' | 'reward';
-export type Page = 'avatar' | 'distance' | null;
+export type Page = 'assets' | 'avatar' | 'distance' | null;
 export type Preset = 'first' | 'second' | 'third' | 'done';
 
 type Ctx = {
@@ -78,6 +78,11 @@ type Ctx = {
   toast: string | null;
   balanceBump: number;
   autoWalk: boolean;
+  /** Auto fast-forward speed (× real time); 0 = off. */
+  fastForward: number;
+  setFastForward: (speed: number) => void;
+  popup: boolean;
+  closePopup: () => void;
   log: LogEntry[];
   setDemo: (d: DemoId) => void;
   checkIn: () => void;
@@ -119,6 +124,8 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<string | null>(null);
   const [balanceBump, setBalanceBump] = useState(0);
   const [autoWalk, setAutoWalk] = useState(false);
+  const [popup, setPopup] = useState(false);
+  const [fastForward, setFastForward] = useState(0);
 
   const demo = persisted.demo;
   const rules = RULES[demo];
@@ -161,7 +168,12 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
 
+  const persistedRef = useRef(persisted);
+  persistedRef.current = persisted;
+
   const resetUi = () => {
+    setFastForward(0);
+    setPopup(false);
     setScreen('home');
     setSheet(null);
     setPage(null);
@@ -195,6 +207,8 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     update((d) => ({ ...d, state: { ...d.state, balance: round4(d.state.balance + amount) } }));
     setScreen('home');
     setBalanceBump((b) => b + 1);
+    // Demo 02: after collecting, promote the Personal mission (watch ads for more ATOK).
+    if (persistedRef.current.demo === 'd2') window.setTimeout(() => setPopup(true), 650);
   }, [pendingReward, update]);
 
   /* ---------------- demo controls ---------------- */
@@ -236,6 +250,42 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     const id = window.setInterval(() => addDistance(0.1), 250);
     return () => window.clearInterval(id);
   }, [autoWalk, tracking, state.distanceKm, addDistance]);
+
+  // Auto fast-forward: the simulated clock runs `fastForward`× faster until the next
+  // check-in unlocks (or the day resets), so the progress line can be watched filling up.
+  useEffect(() => {
+    if (!fastForward) return;
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const real = Date.now();
+      const dReal = real - last;
+      last = real;
+      let stop = false;
+      setPersisted((p) => {
+        const r = RULES[p.demo];
+        const cur = p[p.demo];
+        const t = real + cur.offsetMs;
+        const ph = phaseOf(normalize(cur.state, t, r), t, r);
+        let target: number | null = null;
+        if (ph.kind === 'cooldown') target = ph.unlockAt;
+        else if (ph.kind === 'distance' && ph.unlockAt) target = ph.unlockAt;
+        else if (ph.kind === 'done') target = ph.resetAt;
+        if (target === null) {
+          stop = true;
+          return p;
+        }
+        let add = dReal * (fastForward - 1);
+        if (t + add >= target) {
+          add = target - t + 50;
+          stop = true;
+        }
+        return { ...p, [p.demo]: { ...cur, offsetMs: cur.offsetMs + add } };
+      });
+      setRealNow(real);
+      if (stop) setFastForward(0);
+    }, 40);
+    return () => window.clearInterval(id);
+  }, [fastForward]);
 
   const setAvatarLevel = useCallback(
     (level: number) => {
@@ -302,6 +352,10 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     toast,
     balanceBump,
     autoWalk,
+    fastForward,
+    setFastForward,
+    popup,
+    closePopup: () => setPopup(false),
     log: data.log,
     setDemo,
     checkIn,

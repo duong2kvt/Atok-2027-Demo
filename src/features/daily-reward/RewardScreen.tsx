@@ -8,6 +8,7 @@ import sphereC from '../../assets/sphere-c.webp';
 import sphereD from '../../assets/sphere-d.webp';
 import sphereE from '../../assets/sphere-e.webp';
 import { Button, HomeIndicator, StatusBar } from '../../components/primitives';
+import { Confetti } from '../../components/Confetti';
 import { formatAtok } from '../../lib/format';
 import { useDailyReward } from './store';
 
@@ -56,11 +57,12 @@ const PIECES: Piece[] = [
 ];
 
 export function RewardScreen() {
-  const { now, pendingReward, collect } = useDailyReward();
+  const { now, pendingReward, collect, demo } = useDailyReward();
+  const v2 = demo === 'd2';
   const words = formatAtok(pendingReward).split(' ');
 
   return (
-    <div className="reward-screen">
+    <div className={`reward-screen ${v2 ? 'reward-screen--v2' : ''}`}>
       <StatusBar now={now} />
       <div className="reward-screen__body">
         <div className="reward-screen__container">
@@ -89,7 +91,7 @@ export function RewardScreen() {
             ))}
           </p>
 
-          <div className="reward-screen__confetti" aria-hidden>
+          {!v2 && <div className="reward-screen__confetti" aria-hidden>
             {PIECES.map((p, i) => (
               <motion.div
                 key={i}
@@ -108,7 +110,7 @@ export function RewardScreen() {
                 </motion.div>
               </motion.div>
             ))}
-          </div>
+          </div>}
 
           <motion.p
             className="reward-screen__subtitle"
@@ -129,6 +131,7 @@ export function RewardScreen() {
         <Button onClick={collect}>Collect</Button>
       </motion.footer>
       <HomeIndicator />
+      {v2 && <Confetti />}
     </div>
   );
 }

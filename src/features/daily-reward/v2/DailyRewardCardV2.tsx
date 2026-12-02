@@ -1,18 +1,23 @@
 import { AnimatePresence, motion } from 'motion/react';
-import userIcon from '../../../assets/icon-user-solid.svg';
-import runIcon from '../../../assets/icon-running-solid.svg';
+import tokenActive from '../../../assets/mark-token-active.svg';
+import tokenDisabled from '../../../assets/mark-token-disabled.svg';
 import checkLine from '../../../assets/icon-check-line.svg';
+import gradAssets from '../../../assets/stat-gradient-assets.svg';
+import gradAvatar from '../../../assets/stat-gradient-avatar.svg';
+import gradDistance from '../../../assets/stat-gradient-distance.svg';
+import badgeHot from '../../../assets/stat-badge-hot.svg';
 import { AnimatedNumber, Button } from '../../../components/primitives';
 import { formatAtok, formatDuration, formatKm } from '../../../lib/format';
-import { avatarPercent, distancePercent, milestoneProgress, todayTotal } from '../engine';
+import { avatarPercent, distancePercent, firstReward, segmentFill, todayTotal } from '../engine';
 import { useDailyReward } from '../store';
 
-/** Daily reward card – Demo 02 (Figma 3193:61669 / 3131:53173 / 3131:54541 / 3131:48200 / 3193:64599). */
+/**
+ * Daily reward card – Demo 02, Figma "Demo Home 02" (3332:82175):
+ * 1st Check-in 3315:52929 · Waiting 3318:66318 · 2nd Active 3315:54791 · 3rd Active 3323:67225.
+ */
 export function DailyRewardCardV2() {
-  const { now, state, phase, upcoming, rules, checkIn, openPage } = useDailyReward();
+  const { now, state, phase, rules, checkIn, openPage } = useDailyReward();
   const n = state.checkIns.length;
-  const amount = phase.kind === 'done' ? todayTotal(state) : upcoming;
-  const progress = milestoneProgress(state, phase, now);
 
   let label = 'Check-in';
   let enabled = false;
@@ -22,53 +27,52 @@ export function DailyRewardCardV2() {
   else label = `New rewards in ${formatDuration(phase.resetAt - now)}`;
   const labelKey = label.startsWith('Next') ? 'next' : label.startsWith('New') ? 'new' : label;
 
+  const amounts = [
+    formatAtok(n >= 1 ? state.checkIns[0].amount : firstReward(state, rules)),
+    formatAtok(n >= 2 ? state.checkIns[1].amount : rules.base),
+    n >= 3 ? formatAtok(state.checkIns[2].amount) : '???',
+  ];
+  const markState = (i: number): MarkState =>
+    i < n ? 'completed' : i === n && phase.kind === 'ready' ? 'active' : 'disabled';
+
   return (
-    <section className="dr2" aria-label="Daily reward">
-      <div className="dr2__mid">
-        <div className="dr2__card">
-          <div className="dr2__top">
-            <div className="dr2__content">
-              <p className="dr2__label">{phase.kind === 'done' ? 'Today you received' : 'Daily reward'}</p>
-              <p className="dr2__amount">
-                <AnimatedNumber value={amount} format={formatAtok} />
-              </p>
-            </div>
-            <MilestoneProgress done={n} progress={progress} />
-          </div>
-
-          <div className="dr2__row">
-            <motion.button className="dr2-tile dr2-tile--avatar" whileTap={{ scale: 0.97 }} onClick={() => openPage('avatar')}>
-              <span className="dr2-tile__title">
-                <img src={userIcon} width={16} height={16} alt="" />
-                Avatar
-              </span>
-              <span className="dr2-tile__body">
-                <span className="dr2-tile__metric">
-                  <strong>{state.avatarLevel}</strong>
-                  <small>Level</small>
-                </span>
-                <AvatarRing level={state.avatarLevel} percent={avatarPercent(state.avatarLevel)} used={n >= 1} />
-              </span>
-            </motion.button>
-
-            <motion.button className="dr2-tile dr2-tile--distance" whileTap={{ scale: 0.97 }} onClick={() => openPage('distance')}>
-              <span className="dr2-tile__title">
-                <img src={runIcon} width={16} height={16} alt="" />
-                Distance
-              </span>
-              <span className="dr2-tile__body">
-                <span className="dr2-tile__metric">
-                  <strong>{formatKm(state.distanceKm)}</strong>
-                  <small>Km</small>
-                </span>
-                <DistanceRing km={state.distanceKm} percent={distancePercent(state.distanceKm, rules)} tiers={rules.distanceTiers} />
-              </span>
-            </motion.button>
-          </div>
-        </div>
+    <section className="dr3" aria-label="Daily reward">
+      <div className="dr3__top">
+        <p className="dr3__label">ATOK collected today</p>
+        <p className="dr3__amount">
+          <AnimatedNumber value={todayTotal(state)} format={formatAtok} />
+        </p>
       </div>
 
-      <div className="dr2__bottom">
+      <div className="dr3__progress" role="img" aria-label={`${n} of 3 check-ins done`}>
+        <Mark state={markState(0)} col={1} />
+        <Line fill={segmentFill(state, phase, now, 0)} col="2 / span 2" />
+        <Mark state={markState(1)} col={4} />
+        <Line fill={segmentFill(state, phase, now, 1)} col="5 / span 2" />
+        <Mark state={markState(2)} col={7} />
+        {amounts.map((a, i) => (
+          <span key={i} className={`dr3__amt dr3__amt--${i}`}>
+            {a}
+          </span>
+        ))}
+      </div>
+
+      <div className="dr3__row">
+        <StatTile kind="assets" onClick={() => openPage('assets')} badge>
+          <span className="stat__value">{formatAtok(rules.base)}</span>
+          <Sub label="Assets" value={`${rules.digitalEditions} DE`} />
+        </StatTile>
+        <StatTile kind="avatar" onClick={() => openPage('avatar')}>
+          <Ring percent={avatarPercent(state.avatarLevel)} value={state.avatarLevel / 100} color="#0F73FF" />
+          <Sub label="Avatar" value={`Level ${state.avatarLevel}`} />
+        </StatTile>
+        <StatTile kind="distance" onClick={() => openPage('distance')}>
+          <TierRing km={state.distanceKm} percent={distancePercent(state.distanceKm, rules)} tiers={rules.distanceTiers} />
+          <Sub label="Distance" value={`${formatKm(state.distanceKm)} Km`} />
+        </StatTile>
+      </div>
+
+      <div className="dr3__bottom">
         <Button className={`cta ${enabled ? '' : 'is-disabled'}`} disabled={!enabled} onClick={checkIn}>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -88,90 +92,149 @@ export function DailyRewardCardV2() {
   );
 }
 
-/* ---------------- Progress (Figma component 3131:61384) ---------------- */
+/* ---------------- Check-in progress (Figma "Mark" 3315:52002) ---------------- */
 
-function MilestoneProgress({ done, progress }: { done: number; progress: number }) {
+type MarkState = 'disabled' | 'active' | 'completed';
+
+function Mark({ state, col }: { state: MarkState; col: number }) {
   return (
-    <div className="milestones" role="img" aria-label={`${done} of 3 check-ins done`}>
-      <div className="milestones__line">
-        <motion.div
-          className="milestones__fill"
-          initial={false}
-          animate={{ scaleX: progress }}
-          transition={{ type: 'spring', stiffness: 120, damping: 24 }}
-        />
-      </div>
-      {[0, 1, 2].map((i) => {
-        const isDone = i < done;
-        const isNext = i === done;
-        return (
-          <span key={i} className={`milestones__dot ${isDone ? 'is-done' : isNext ? 'is-next' : ''}`}>
-            <AnimatePresence>
-              {isDone && (
-                <motion.img
-                  src={checkLine}
-                  width={12}
-                  height={12}
-                  alt=""
-                  initial={{ scale: 0, rotate: -45 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  exit={{ scale: 0 }}
-                  transition={{ type: 'spring', stiffness: 500, damping: 18 }}
-                />
-              )}
-            </AnimatePresence>
-          </span>
-        );
-      })}
-    </div>
+    <span className={`mark mark--${state}`} style={{ gridColumn: col }}>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {state === 'completed' ? (
+          <motion.span
+            key="done"
+            className="mark__done"
+            initial={{ scale: 0.3, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+          >
+            <img src={checkLine} width={12} height={12} alt="" />
+          </motion.span>
+        ) : (
+          <motion.img
+            key={state}
+            src={state === 'active' ? tokenActive : tokenDisabled}
+            width={20}
+            height={20}
+            alt=""
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={state === 'active' ? { scale: [1, 1.12, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
+            transition={
+              state === 'active'
+                ? { scale: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' }, opacity: { duration: 0.2 } }
+                : { duration: 0.2 }
+            }
+          />
+        )}
+      </AnimatePresence>
+    </span>
   );
 }
 
-/* ---------------- Rings ---------------- */
+function Line({ fill, col }: { fill: number; col: string }) {
+  return (
+    <span className="dr3__line" style={{ gridColumn: col }}>
+      <span className="dr3__track">
+        <motion.span
+          className="dr3__fill"
+          initial={false}
+          animate={{ scaleX: fill }}
+          transition={{ type: 'spring', stiffness: 120, damping: 24 }}
+        />
+      </span>
+    </span>
+  );
+}
 
-const R = 18.8; // radius of a 2.4px stroke inside a 40px box
+/* ---------------- Stat tiles (Figma "Stat containner" 3315:55843) ---------------- */
+
+const GRADIENT: Record<'assets' | 'avatar' | 'distance', { src: string; bg: string; inset: string }> = {
+  assets: { src: gradAssets, bg: '#ffe0ee', inset: '-48.91% -27.55% -25.45% 0' },
+  avatar: { src: gradAvatar, bg: '#cdf4ff', inset: '-55.69% -51.79% -25.45% -1.73%' },
+  distance: { src: gradDistance, bg: '#c2ffeb', inset: '-55.69% -51.79% -25.45% -1.73%' },
+};
+
+function StatTile({
+  kind,
+  onClick,
+  badge = false,
+  children,
+}: {
+  kind: 'assets' | 'avatar' | 'distance';
+  onClick: () => void;
+  badge?: boolean;
+  children: React.ReactNode;
+}) {
+  const g = GRADIENT[kind];
+  return (
+    <motion.button className={`stat stat--${kind}`} whileTap={{ scale: 0.96 }} onClick={onClick}>
+      <span className="stat__block">
+        <span className="stat__bg" style={{ background: g.bg }}>
+          <img src={g.src} alt="" style={{ inset: g.inset }} />
+          <span className="stat__glow" />
+        </span>
+        <span className="stat__main">{children}</span>
+      </span>
+      {badge && <img className="stat__badge" src={badgeHot} width={24} height={24} alt="" />}
+    </motion.button>
+  );
+}
+
+function Sub({ label, value }: { label: string; value: string }) {
+  return (
+    <span className="stat__sub">
+      <span>{label}</span>
+      <b>{value}</b>
+    </span>
+  );
+}
+
+const R = 22.56; // 2.88px stroke in a 48px box
 const C = 2 * Math.PI * R;
 
-function AvatarRing({ level, percent, used }: { level: number; percent: number; used: boolean }) {
+function Ring({ percent, value, color }: { percent: number; value: number; color: string }) {
   return (
-    <span className={`ring ${used ? 'is-used' : ''}`}>
-      <svg width={40} height={40} viewBox="0 0 40 40" aria-hidden>
-        <circle cx={20} cy={20} r={R} className="ring__track" />
-        <motion.circle
-          cx={20}
-          cy={20}
-          r={R}
-          className="ring__value ring__value--avatar"
-          strokeDasharray={C}
-          initial={false}
-          animate={{ strokeDashoffset: C * (1 - level / 100) }}
-          transition={{ type: 'spring', stiffness: 120, damping: 22 }}
-        />
+    <span className="ring48">
+      <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden>
+        <circle cx={24} cy={24} r={R} className="ring48__track" />
+        <g transform="rotate(-90 24 24)">
+          <motion.circle
+            cx={24}
+            cy={24}
+            r={R}
+            className="ring48__value"
+            stroke={color}
+            strokeDasharray={C}
+            initial={false}
+            animate={{ strokeDashoffset: C * (1 - value) }}
+            transition={{ type: 'spring', stiffness: 120, damping: 22 }}
+          />
+        </g>
       </svg>
       <b>{percent}%</b>
     </span>
   );
 }
 
-function DistanceRing({ km, percent, tiers }: { km: number; percent: number; tiers: { km: number }[] }) {
-  // Three 120° segments with a small gap, one per tier.
+function TierRing({ km, percent, tiers }: { km: number; percent: number; tiers: { km: number }[] }) {
   const gap = 0.045 * C;
   const seg = C / 3 - gap;
   return (
-    <span className="ring">
-      <svg width={40} height={40} viewBox="0 0 40 40" aria-hidden>
+    <span className="ring48">
+      <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden>
         {tiers.map((t, i) => {
           const from = i === 0 ? 0 : tiers[i - 1].km;
           const frac = Math.max(0, Math.min(1, (km - from) / (t.km - from)));
           const rot = -90 + i * 120 + (gap / C) * 180;
           return (
-            <g key={t.km} transform={`rotate(${rot} 20 20)`}>
-              <circle cx={20} cy={20} r={R} className="ring__track" strokeDasharray={`${seg} ${C}`} />
+            <g key={t.km} transform={`rotate(${rot} 24 24)`}>
+              <circle cx={24} cy={24} r={R} className="ring48__track" strokeDasharray={`${seg} ${C}`} />
               <motion.circle
-                cx={20}
-                cy={20}
+                cx={24}
+                cy={24}
                 r={R}
-                className="ring__value ring__value--distance"
+                className="ring48__value"
+                stroke="#40E7AD"
                 initial={false}
                 animate={{ strokeDasharray: `${seg * frac} ${C}`, opacity: frac > 0 ? 1 : 0 }}
                 transition={{ type: 'spring', stiffness: 140, damping: 24 }}

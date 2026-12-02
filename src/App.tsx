@@ -4,6 +4,7 @@ import { DemoPanel } from './demo/DemoPanel';
 import { BonusSheet } from './features/daily-reward/BonusSheet';
 import { RewardScreen } from './features/daily-reward/RewardScreen';
 import { BonusPage } from './features/daily-reward/v2/BonusPage';
+import { PersonalMissionPopup } from './features/daily-reward/v2/PersonalMissionPopup';
 import { DailyRewardProvider, useDailyReward } from './features/daily-reward/store';
 import { HomeScreen } from './screens/HomeScreen';
 
@@ -87,6 +88,7 @@ function PhoneApp() {
         )}
       </AnimatePresence>
       <BonusSheet />
+      <PersonalMissionPopup />
       <AnimatePresence>
         {toast && (
           <motion.div

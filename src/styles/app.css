@@ -1482,3 +1482,376 @@ h3 {
   background: #8b1826;
   clip-path: polygon(100% 0, 100% 100%, 0 0);
 }
+
+/* =========================================================
+   Demo 02 (v3 design, Figma 3332:82175) – new Daily reward card
+   ========================================================= */
+
+.dr3 {
+  width: 100%;
+  border-radius: 24px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.04), 0 4px 16px -8px rgba(0, 0, 0, 0.16),
+    0 12px 40px -16px rgba(0, 0, 0, 0.12);
+}
+
+.dr3__top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 20px 24px;
+  white-space: nowrap;
+}
+
+.dr3__label {
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.32px;
+  color: var(--c-subtle);
+}
+
+.dr3__amount {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.96px;
+  color: var(--c-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.dr3__progress {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 1fr 2fr 1fr 1fr;
+  grid-template-rows: auto auto;
+  row-gap: 8px;
+  padding: 0 20px 24px;
+}
+
+.dr3__amt {
+  grid-row: 2;
+  justify-self: center;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--c-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dr3__amt--0 {
+  grid-column: 1;
+}
+
+.dr3__amt--1 {
+  grid-column: 4;
+}
+
+.dr3__amt--2 {
+  grid-column: 7;
+}
+
+.mark {
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-pill);
+  border: 1px solid rgba(1, 1, 1, 0.13);
+  transition: border-color 0.3s;
+}
+
+.mark--active {
+  border-color: #3a9c4c;
+}
+
+.mark--completed {
+  border-color: transparent;
+}
+
+.mark__done {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-pill);
+  background: #3a9c4c;
+}
+
+.dr3__line {
+  grid-row: 1;
+  align-self: center;
+  padding: 8px 0;
+}
+
+.dr3__track {
+  position: relative;
+  display: block;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: rgba(2, 2, 2, 0.07);
+  overflow: hidden;
+}
+
+.dr3__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  background: #3a9c4c;
+  transform-origin: left center;
+}
+
+.dr3__row {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+}
+
+.stat {
+  position: relative;
+  flex: 1 0 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+
+.stat__block {
+  position: relative;
+  display: flex;
+  height: 118px;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stat__bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+}
+
+.stat__bg img {
+  position: absolute;
+  max-width: none;
+  width: calc(100% + 27.55%);
+  height: calc(100% + 74.36%);
+}
+
+.stat--avatar .stat__bg img,
+.stat--distance .stat__bg img {
+  width: calc(100% + 53.52%);
+  height: calc(100% + 81.14%);
+}
+
+.stat__glow {
+  position: absolute;
+  inset: 0;
+  border: 8px solid rgba(255, 255, 255, 0.7);
+  filter: blur(5.335px);
+}
+
+.stat__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+}
+
+.stat__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.36px;
+  color: var(--c-strong);
+}
+
+.stat__sub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.stat__sub span {
+  color: var(--c-subtle);
+}
+
+.stat__sub b {
+  font-weight: 500;
+  color: var(--c-strongest);
+}
+
+.stat__badge {
+  position: absolute;
+  top: -4px;
+  right: 8px;
+}
+
+.ring48 {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+
+.ring48 svg {
+  position: absolute;
+  inset: 0;
+}
+
+.ring48 b {
+  position: relative;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.36px;
+  color: var(--c-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.ring48__track,
+.ring48__value {
+  fill: none;
+  stroke-width: 2.88;
+  stroke-linecap: round;
+}
+
+.ring48__track {
+  stroke: rgba(1, 1, 1, 0.13);
+}
+
+.dr3__bottom {
+  padding: 32px 16px 16px;
+}
+
+/* BDR page */
+
+.ill-bdr {
+  width: 160px;
+  height: 160px;
+  object-fit: contain;
+}
+
+.btable--light th {
+  background: rgba(5, 5, 5, 0.03);
+}
+
+/* Reward screen v2 – confetti */
+
+.reward-screen--v2 .reward-screen__container {
+  padding: 36px 20px 36px;
+}
+
+.reward-screen--v2 .reward-screen__title {
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -0.84px;
+}
+
+.confetti-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Personal mission pop-up */
+
+.pm-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(18, 18, 18, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+.pm-card {
+  width: 350px;
+  border-radius: 32px;
+  background: #121212;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.pm-card__hero {
+  height: 351px;
+  overflow: hidden;
+}
+
+.pm-card__hero img {
+  width: 350px;
+  height: 351px;
+  object-fit: cover;
+}
+
+.pm-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px 24px;
+}
+
+.pm-card__cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 24px 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: #e82840;
+  color: #fff;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.32px;
+  box-shadow: 0 8px 24px rgba(232, 40, 64, 0.35);
+}
+
+.pm-card__later {
+  padding: 8px 16px;
+  border: 0;
+  background: none;
+  color: #8b1826;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.32px;
+}
+
+/* Demo 02 home sits on the grey canvas (#f7f7f7) */
+.home--v2 {
+  background: #f7f7f7;
+}
+
+.home--v2 .home__top {
+  background: linear-gradient(to bottom, rgba(247, 247, 247, 0.92) 50%, rgba(247, 247, 247, 0.75));
+}
+
+.home--v2 .discovery__item img {
+  mix-blend-mode: multiply;
+}

@@ -4,14 +4,17 @@ import avatar1 from '../../../assets/sheet-avatar-1.webp';
 import avatar2 from '../../../assets/sheet-avatar-2.webp';
 import avatar3 from '../../../assets/sheet-avatar-3.webp';
 import girl from '../../../assets/distance-girl.webp';
+import bdrNft from '../../../assets/bdr-nft.webp';
 import { Button, HomeIndicator, StatusBar } from '../../../components/primitives';
 import { formatKm } from '../../../lib/format';
-import { AVATAR_TIERS } from '../config';
+import { AVATAR_TIERS, BDR_TIERS } from '../config';
 import { distanceTierIndex } from '../engine';
 import { useDailyReward } from '../store';
 
 /** Full-screen bonus explainer pages – Demo 02 (Figma 3193:78124 & 3193:91797). */
-export function BonusPage({ kind }: { kind: 'avatar' | 'distance' }) {
+const TITLES = { assets: 'Basic daily rewards', avatar: 'Avatar bonus', distance: 'Distance bonus' } as const;
+
+export function BonusPage({ kind }: { kind: 'assets' | 'avatar' | 'distance' }) {
   const { now, closePage, showToast } = useDailyReward();
   return (
     <div className="bonus-page">
@@ -21,13 +24,13 @@ export function BonusPage({ kind }: { kind: 'avatar' | 'distance' }) {
           <motion.button className="glass-btn" aria-label="Back" whileTap={{ scale: 0.92 }} onClick={closePage}>
             <img src={chevronLeft} width={24} height={24} alt="" />
           </motion.button>
-          <h1>{kind === 'avatar' ? 'Avatar bonus' : 'Distance bonus'}</h1>
+          <h1>{TITLES[kind]}</h1>
           <span className="bonus-page__nav-spacer" />
         </div>
       </header>
 
       <div className="bonus-page__scroll">
-        {kind === 'avatar' ? <AvatarContent /> : <DistanceContent />}
+        {kind === 'assets' ? <AssetsContent /> : kind === 'avatar' ? <AvatarContent /> : <DistanceContent />}
       </div>
 
       <footer className="bonus-page__footer">
@@ -36,9 +39,45 @@ export function BonusPage({ kind }: { kind: 'avatar' | 'distance' }) {
             <Button onClick={() => showToast('Opening Avatar questions… (out of demo scope)')}>Answer daily questions</Button>
           </div>
         )}
+        {kind === 'assets' && (
+          <div className="bonus-page__actions">
+            <Button onClick={() => showToast('Opening Store… (out of demo scope)')}>Go to store</Button>
+          </div>
+        )}
         <HomeIndicator />
       </footer>
     </div>
+  );
+}
+
+function AssetsContent() {
+  return (
+    <>
+      <div className="bonus-page__hero">
+        <motion.img
+          className="ill-bdr"
+          src={bdrNft}
+          alt=""
+          initial={{ opacity: 0, y: 14, rotate: -4 }}
+          animate={{ opacity: 1, y: 0, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 240, damping: 20, delay: 0.15 }}
+        />
+      </div>
+      <div className="bonus-page__list">
+        <section>
+          <h2>Basic daily rewards (BDR)</h2>
+          <p>
+            Owning Digital Editions unlocks BDR! Your total BDR is the sum of all individual basic rewards from Digital
+            Editions you owned.
+          </p>
+        </section>
+        <section>
+          <h2>Tips</h2>
+          <p>Collect more Digital Editions to increase your total Basic daily rewards!</p>
+          <BonusTable head={['DE level', 'BDR (ATOK)']} rows={BDR_TIERS.map((t) => [String(t.de), t.atok])} current={-1} light />
+        </section>
+      </div>
+    </>
   );
 }
 
@@ -140,15 +179,17 @@ function BonusTable({
   rows,
   current,
   wideFirst = false,
+  light = false,
 }: {
   head: [string, string];
   rows: string[][];
   current: number;
   wideFirst?: boolean;
+  light?: boolean;
 }) {
   return (
     <div className="btable-wrap">
-      <table className={`btable ${wideFirst ? 'btable--wide' : ''}`}>
+      <table className={`btable ${wideFirst ? 'btable--wide' : ''} ${light ? 'btable--light' : ''}`}>
         <thead>
           <tr>
             <th>{head[0]}</th>

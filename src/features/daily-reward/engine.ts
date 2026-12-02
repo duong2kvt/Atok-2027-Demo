@@ -139,3 +139,17 @@ export function milestoneProgress(state: DailyRewardState, phase: Phase, now: nu
 export const round4 = (v: number) => Math.round(v * 10_000) / 10_000;
 
 export { HOUR };
+
+/**
+ * Fill (0 → 1) of the line between milestone `i` and `i + 1` (Demo 02 "Check-in progress").
+ * The line fills up while the user waits for the next check-in.
+ */
+export function segmentFill(state: DailyRewardState, phase: Phase, now: number, i: 0 | 1): number {
+  const n = state.checkIns.length;
+  if (n > i + 1) return 1;
+  if (n < i + 1) return 0;
+  if (phase.kind === 'cooldown') {
+    return Math.max(0, Math.min(1, (now - phase.startedAt) / (phase.unlockAt - phase.startedAt)));
+  }
+  return 1;
+}

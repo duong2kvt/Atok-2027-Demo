@@ -1,4 +1,5 @@
 # Atok App 2027 · Daily reward — Interactive demo (Demo 01 + Demo 02)
+
 **Live demo:** https://duong2kvt.github.io/Atok-2027-Demo/
 
 **Standalone HTML:** https://duong2kvt.github.io/Atok-2027-Demo/Atok-Daily-Reward-Demo.html
@@ -29,9 +30,9 @@ npm run build:standalone # build lại file 1-trang trong dist-standalone/index.
 | Khu vực | Mô tả |
 | --- | --- |
 | Điện thoại (phải) | App thật: Check-in → màn nhận thưởng (motion từ Figma) → Collect → số dư tăng, nút chuyển sang đếm ngược. Nút **Bonus** mở bottom sheet tương ứng từng lần check-in (kéo xuống / chạm nền để đóng). |
-| Bảng điều khiển (trái) | **⏩ Bỏ qua thời gian chờ** (phím `N`), **Mô phỏng di chuyển** +1 km (`D`) / +4 km / tự động đi, **Nhảy nhanh** tới từng trạng thái, **Reset** (`R`). Có tóm tắt logic của từng bản demo. |
+| Bảng điều khiển (trái) | **⏩ Bỏ qua thời gian chờ** (phím `N`), **Tua nhanh tự động** 1 phút/s · 10 phút/s · 40 phút/s (phím `F`, thanh progress chạy theo và tự dừng khi tới lượt check-in), **Mô phỏng di chuyển** +1 km (`D`) / +4 km / tự động đi, **Nhảy nhanh** tới từng trạng thái, **Reset** (`R`). Có tóm tắt logic của từng bản demo. |
 
-Trên màn hình điện thoại thật, bảng điều khiển nằm sau nút **Demo controls** ở cạnh phải.
+Trên điện thoại (màn hẹp < 720px hoặc điện thoại xoay ngang), bảng điều khiển thu gọn thành **nút menu nổi** (góc phải dưới, kéo thả để đổi vị trí; chấm xanh = đang tua/tự đi). Chạm để mở bottom sheet, đóng bằng ✕, chạm nền tối hoặc vuốt thanh tiêu đề xuống. Trên desktop vẫn hiển thị panel bên trái như cũ.
 
 Trạng thái được lưu trong trình duyệt (localStorage) nên refresh không mất tiến trình; bấm Reset để làm lại từ 07:00.
 
@@ -39,14 +40,15 @@ Trạng thái được lưu trong trình duyệt (localStorage) nên refresh kh�
 
 Segmented **Demo 01 / Demo 02** ở đầu bảng điều khiển (phím `1` / `2`). Mỗi bản giữ trạng thái và đồng hồ riêng.
 
-### Demo 02 (Figma `Demo Home 02`, node 3193:93125)
+### Demo 02 (Figma `Demo Home 02`, node 3332:82175 – bản cập nhật 02/12)
 
-- Card mới: số thưởng của lần check-in kế tiếp, **thanh progress 3 mốc** ở góc phải (đường nối giữa các mốc chạy dần trong 4 tiếng chờ), 2 ô **Avatar** (level + % bonus) và **Distance** (km + vòng 3 nấc).
-- Lần 1 = Avatar bonus: % theo level Avatar × 1.98 (Level 80 → 8% = 0.1584). Lần 2 = 1.98 ATOK.
-- Quãng đường được **tính ngay từ 07:00** (khi vào app), nhưng **chỉ trả thưởng ở lần 3**: 4 km = 1%, 8 km = 2%, 12 km = 3%.
-- Lần 3 cần đợi đủ 4 tiếng sau lần 2 **và** đi tối thiểu 4 km.
-- Chạm ô Avatar / Distance → trang giải thích bonus, có nhãn **Current** ở mức hiện tại.
-- Bảng điều khiển có thêm thanh kéo **Avatar level** để xem bonus lần 1 thay đổi.
+- Card mới trên nền xám: **ATOK collected today** (tổng đã nhận trong ngày), thanh **check-in progress** 3 mốc kèm số thưởng từng mốc (mốc 3 hiện `???` tới khi nhận), đường nối giữa các mốc chạy dần trong 4 tiếng chờ.
+- 3 ô chỉ số: **Assets** (BDR 1.81 ATOK từ 2 Digital Editions), **Avatar** (% theo level), **Distance** (km + vòng 3 nấc). Chạm từng ô → trang giải thích (Basic daily rewards / Avatar bonus / Distance bonus) với nhãn **Current**.
+- Lần 1 = Avatar bonus: % level × 1.81 (Level 80 → 8% = 0.1448). Lần 2 = 1.81 ATOK. Lần 3 = Distance bonus 1/2/3% × 1.81 tại 4/8/12 km.
+- Quãng đường tính ngay từ 07:00, chỉ trả thưởng ở lần 3; lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.
+- Màn nhận thưởng có **pháo giấy** theo video tham khảo (02/12): một luồng bắn lên từ giữa đáy màn hình, nở thành đám giấy ở phía trên rồi rơi lả xuống chậm; mảnh giấy nhỏ dạng sao, vuông, chữ nhật, chấm, bầu dục và dải mảnh, màu đỏ / hồng / xanh cyan.
+- Sau khi bấm **Collect** sẽ hiện pop-up **Personal Mission** (Bonus ATOK). **Not now** để tắt; **More ATOK** chỉ là demo UI.
+- Bảng điều khiển có thanh kéo **Avatar level** để xem bonus lần 1 thay đổi.
 
 ## Logic Demo 01 (theo note trong Figma)
 
