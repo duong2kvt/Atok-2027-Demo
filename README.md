@@ -1,12 +1,4 @@
-# Atok App 2027 · Daily reward — Interactive demo (Demo 01 + Demo 02)
-
-**Live demo:** https://duong2kvt.github.io/Atok-2027-Demo/
-
-**Standalone HTML:** https://duong2kvt.github.io/Atok-2027-Demo/Atok-Daily-Reward-Demo.html
-
-## Deploy trên cloud
-
-GitHub Actions tự cài dependency từ lockfile, kiểm tra TypeScript, build và deploy lên GitHub Pages khi nhánh `main` thay đổi. Workflow: `.github/workflows/deploy-pages.yml`. Đây là bản demo dùng dữ liệu và thời gian giả lập, chưa có ví hoặc phần thưởng thật.
+**Live demo:** https://duong2kvt.github.io/Atok-2027-Demo/\n\n**Standalone HTML:** https://duong2kvt.github.io/Atok-2027-Demo/Atok-Daily-Reward-Demo.html\n\n## Deploy trên cloud\n\nGitHub Actions tự cài dependency từ lockfile, kiểm tra TypeScript, build và deploy lên GitHub Pages khi nhánh main thay đổi. Workflow: .github/workflows/deploy-pages.yml. Đây là bản demo dùng dữ liệu và thời gian giả lập, chưa có ví hoặc phần thưởng thật.\n\n# Atok App 2027 · Daily reward — Interactive demo (Demo 01 + Demo 02)
 
 Bản demo tương tác (production-like) của tính năng **Daily reward / Check-in**, dựng từ Figma
 `Atok App | 2027 → Home-Daily reward → Demo - 01`.
@@ -48,7 +40,8 @@ Segmented **Demo 01 / Demo 02** ở đầu bảng điều khiển (phím `1` / `
 - 3 ô chỉ số: **Assets** (BDR 1.81 ATOK từ 2 Digital Editions), **Avatar** (% theo level), **Distance** (km + vòng 3 nấc). Chạm từng ô → trang giải thích (Basic daily rewards / Avatar bonus / Distance bonus) với nhãn **Current**.
 - Lần 1 = Avatar bonus: % level × 1.81 (Level 80 → 8% = 0.1448). Lần 2 = 1.81 ATOK. Lần 3 = Distance bonus 1/2/3% × 1.81 tại 4/8/12 km.
 - Quãng đường tính ngay từ 07:00, chỉ trả thưởng ở lần 3; lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.
-- Màn nhận thưởng có **pháo giấy** theo video tham khảo (02/12): một luồng bắn lên từ giữa đáy màn hình, nở thành đám giấy ở phía trên rồi rơi lả xuống chậm; mảnh giấy là các mảnh giấy cong lấy từ Figma "Confetti 2" (node 3332:83200), 6 màu hồng / đỏ / tím / vàng / xanh lá / xanh dương.
+- **Nhận thưởng (Demo 02, mới 07/12 – Figma 3387:66587)**: thông báo kiểu **Dynamic Island** (`src/features/daily-reward/v2/RewardIsland.tsx`). Một "đảo" đen hiện dưới thanh trạng thái → giọt mực (blob, hiệu ứng gooey bằng SVG filter) chảy ra, đứt và rơi xuống mang theo token → chạm đích thì nén lại rồi giãn ngang thành thanh 350×56 → hiện "1st Check-in / +0.1448", số dư hiện mờ dần rồi **chạy số kiểu đồng hồ đo** từ số dư cũ sang số dư mới (`src/components/Odometer.tsx`) → giữ ~1.5s rồi thu ngược về đảo và cộng thưởng (cả chuỗi ≈ 3.8s, đã rút gọn 07/12 từ ≈ 6.4s). Chạm vào thanh để đóng sớm.
+- Màn nhận thưởng toàn màn hình **cũ** (có pháo giấy, `RewardScreen.tsx`) vẫn giữ nguyên code; bật lại bằng lựa chọn **"Màn nhận thưởng → Toàn màn hình (cũ)"** trong bảng điều khiển (Demo 02). Pháo giấy dùng mảnh giấy cong từ Figma "Confetti 2" (node 3332:83200).
 - Sau khi bấm **Collect** sẽ hiện pop-up **Personal Mission** (Bonus ATOK). **Not now** để tắt; **More ATOK** chỉ là demo UI.
 - Bảng điều khiển có thanh kéo **Avatar level** để xem bonus lần 1 thay đổi.
 

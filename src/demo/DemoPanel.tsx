@@ -29,7 +29,8 @@ const RULE_NOTES: Record<DemoId, string[]> = {
     'Quãng đường được tính ngay khi vào app (từ 07:00), nhưng chỉ nhận thưởng ở lần 3: 4 km = 1%, 8 km = 2%, 12 km = 3%.',
     'Lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.',
     'Chạm vào ô Assets / Avatar / Distance để mở trang giải thích bonus.',
-    'Màn nhận thưởng có pháo giấy; sau khi Collect sẽ hiện pop-up Personal Mission (bấm Not now để tắt).',
+    'Nhận thưởng (mới): thông báo kiểu Dynamic Island – giọt mực rơi từ đảo xuống, giãn thành thanh đen, số dư chạy như đồng hồ đo rồi tự thu về (chạm vào thanh để đóng sớm). Chọn "Toàn màn hình (cũ)" ở trên để dùng lại màn pháo giấy.',
+    'Sau khi nhận thưởng sẽ hiện pop-up Personal Mission (bấm Not now để tắt).',
   ],
 };
 
@@ -140,6 +141,28 @@ export function DemoPanel() {
           </button>
         ))}
       </div>
+
+      {demo === 'd2' && (
+        <div className="reward-ui">
+          <span className="panel__label">Màn nhận thưởng</span>
+          <div className="reward-ui__options">
+            {(
+              [
+                ['island', 'Dynamic Island (mới)'],
+                ['screen', 'Toàn màn hình (cũ)'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                className={`chip ${d.rewardUi === id ? 'is-active' : ''}`}
+                onClick={() => d.setRewardUi(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="panel__clock">
         <div>

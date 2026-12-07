@@ -5,6 +5,7 @@ import { BonusSheet } from './features/daily-reward/BonusSheet';
 import { RewardScreen } from './features/daily-reward/RewardScreen';
 import { BonusPage } from './features/daily-reward/v2/BonusPage';
 import { PersonalMissionPopup } from './features/daily-reward/v2/PersonalMissionPopup';
+import { RewardIsland } from './features/daily-reward/v2/RewardIsland';
 import { DailyRewardProvider, useDailyReward } from './features/daily-reward/store';
 import { HomeScreen } from './screens/HomeScreen';
 
@@ -221,7 +222,8 @@ function useIsMobile() {
 }
 
 function PhoneApp() {
-  const { screen, toast, page, demo } = useDailyReward();
+  const { screen, toast, page, demo, rewardUi } = useDailyReward();
+  const island = demo === 'd2' && rewardUi === 'island';
   return (
     <div className="phone">
       <AnimatePresence mode="wait" initial={false}>
@@ -251,7 +253,7 @@ function PhoneApp() {
         )}
       </AnimatePresence>
       <AnimatePresence>
-        {screen === 'reward' && (
+        {screen === 'reward' && !island && (
           <motion.div
             key="reward"
             className="phone__layer"
@@ -264,6 +266,7 @@ function PhoneApp() {
           </motion.div>
         )}
       </AnimatePresence>
+      {screen === 'reward' && island && <RewardIsland />}
       <BonusSheet />
       <PersonalMissionPopup />
       <AnimatePresence>

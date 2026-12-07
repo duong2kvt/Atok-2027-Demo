@@ -1867,3 +1867,139 @@ h3 {
   height: calc(12px + env(safe-area-inset-bottom));
   padding: 0;
 }
+
+/* ---------- Reward notification – Dynamic Island style (Figma 3387:66587) ---------- */
+
+.ri {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.ri__defs {
+  position: absolute;
+}
+
+.ri__goo {
+  position: absolute;
+  inset: 0;
+  filter: url(#ri-goo);
+}
+
+.ri__island,
+.ri__blob {
+  position: absolute;
+  background: #121212;
+  will-change: transform;
+}
+
+.ri__island {
+  border-radius: 999px;
+}
+
+.ri__blob {
+  border-radius: 50%;
+}
+
+.ri__drop-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+
+.ri__pill {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 12px 12px;
+  border: 0;
+  border-radius: 1000px;
+  background: #121212;
+  color: #fff;
+  overflow: hidden;
+  pointer-events: auto;
+  text-align: left;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+.ri__token {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.ri__balance {
+  flex: 1 0 auto;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.ri__meta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ri__label {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.ri__amount {
+  font-weight: 600;
+  color: #43da6c;
+}
+
+/* odometer – every glyph sits in a 1.3em row so rolling columns line up with static ones */
+.odo {
+  display: inline-flex;
+  align-items: flex-start;
+  vertical-align: middle;
+}
+
+.odo__char,
+.odo__col {
+  display: inline-block;
+  height: 1.3em;
+  line-height: 1.3;
+}
+
+.odo__col {
+  position: relative;
+  overflow: hidden;
+  /* soft fade at the edges so rolling digits melt in / out */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 86%, transparent 100%);
+}
+
+.odo__sizer {
+  visibility: hidden;
+}
+
+.odo__strip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.odo__strip > span {
+  display: block;
+  height: 1.3em;
+  line-height: 1.3;
+}

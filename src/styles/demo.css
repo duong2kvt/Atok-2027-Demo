@@ -767,3 +767,17 @@ html.is-app #root {
 .demo-sheet__body kbd {
   display: none;
 }
+
+/* Demo 02: choose the reward UI */
+.reward-ui {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.reward-ui__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

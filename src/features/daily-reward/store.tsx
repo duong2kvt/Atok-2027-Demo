@@ -62,6 +62,9 @@ function freshPersisted(demo: DemoId = 'd1'): Persisted {
 export type Screen = 'home' | 'reward';
 export type Page = 'assets' | 'avatar' | 'distance' | null;
 export type Preset = 'first' | 'second' | 'third' | 'done';
+/** Demo 02 reward UI: the Dynamic-Island notification (current, Figma 3387:66587) or the
+ *  older full-screen reward screen (kept for reuse). */
+export type RewardUi = 'island' | 'screen';
 
 type Ctx = {
   demo: DemoId;
@@ -74,6 +77,10 @@ type Ctx = {
   screen: Screen;
   page: Page;
   pendingReward: number;
+  /** Which check-in the pending reward belongs to: 0 = 1st, 1 = 2nd, 2 = 3rd. */
+  pendingIndex: number;
+  rewardUi: RewardUi;
+  setRewardUi: (v: RewardUi) => void;
   sheet: BonusKind | null;
   toast: string | null;
   balanceBump: number;
@@ -120,6 +127,14 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<Screen>('home');
   const [page, setPage] = useState<Page>(null);
   const [pendingReward, setPendingReward] = useState(0);
+  const [pendingIndex, setPendingIndex] = useState(0);
+  const [rewardUi, setRewardUi] = useState<RewardUi>(() => {
+    try {
+      return localStorage.getItem('atok.reward-ui') === 'screen' ? 'screen' : 'island';
+    } catch {
+      return 'island';
+    }
+  });
   const [sheet, setSheet] = useState<BonusKind | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [balanceBump, setBalanceBump] = useState(0);
@@ -197,6 +212,7 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
       `${label} check-in · +${formatAtok(amount)} ATOK`,
     );
     setPendingReward(amount);
+    setPendingIndex(p.index);
     setSheet(null);
     setPage(null);
     setScreen('reward');
@@ -348,6 +364,16 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     screen,
     page,
     pendingReward,
+    pendingIndex,
+    rewardUi,
+    setRewardUi: (v: RewardUi) => {
+      setRewardUi(v);
+      try {
+        localStorage.setItem('atok.reward-ui', v);
+      } catch {
+        /* ignore */
+      }
+    },
     sheet,
     toast,
     balanceBump,
