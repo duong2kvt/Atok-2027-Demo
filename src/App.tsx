@@ -6,6 +6,8 @@ import { RewardScreen } from './features/daily-reward/RewardScreen';
 import { BonusPage } from './features/daily-reward/v2/BonusPage';
 import { PersonalMissionPopup } from './features/daily-reward/v2/PersonalMissionPopup';
 import { RewardIsland } from './features/daily-reward/v2/RewardIsland';
+import { DistanceIsland } from './features/daily-reward/v2/DistanceIsland';
+import { AvatarIsland } from './features/daily-reward/v2/AvatarIsland';
 import { DailyRewardProvider, useDailyReward } from './features/daily-reward/store';
 import { HomeScreen } from './screens/HomeScreen';
 
@@ -222,7 +224,7 @@ function useIsMobile() {
 }
 
 function PhoneApp() {
-  const { screen, toast, page, demo, rewardUi } = useDailyReward();
+  const { screen, toast, page, demo, rewardUi, distanceNoti, avatarNoti } = useDailyReward();
   const island = demo === 'd2' && rewardUi === 'island';
   return (
     <div className="phone">
@@ -267,6 +269,10 @@ function PhoneApp() {
         )}
       </AnimatePresence>
       {screen === 'reward' && island && <RewardIsland />}
+      <AnimatePresence>
+        {distanceNoti && screen !== 'reward' && <DistanceIsland key={distanceNoti.id} noti={distanceNoti} />}
+      </AnimatePresence>
+      {avatarNoti && screen !== 'reward' && !distanceNoti && <AvatarIsland key={avatarNoti.id} noti={avatarNoti} />}
       <BonusSheet />
       <PersonalMissionPopup />
       <AnimatePresence>

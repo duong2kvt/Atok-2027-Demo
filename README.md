@@ -1,4 +1,12 @@
-**Live demo:** https://duong2kvt.github.io/Atok-2027-Demo/\n\n**Standalone HTML:** https://duong2kvt.github.io/Atok-2027-Demo/Atok-Daily-Reward-Demo.html\n\n## Deploy trên cloud\n\nGitHub Actions tự cài dependency từ lockfile, kiểm tra TypeScript, build và deploy lên GitHub Pages khi nhánh main thay đổi. Workflow: .github/workflows/deploy-pages.yml. Đây là bản demo dùng dữ liệu và thời gian giả lập, chưa có ví hoặc phần thưởng thật.\n\n# Atok App 2027 · Daily reward — Interactive demo (Demo 01 + Demo 02)
+**Live demo:** https://duong2kvt.github.io/Atok-2027-Demo/
+
+**Standalone HTML:** https://duong2kvt.github.io/Atok-2027-Demo/Atok-Daily-Reward-Demo.html
+
+## Deploy trên cloud
+
+GitHub Actions tự cài dependency từ lockfile, kiểm tra TypeScript, build và deploy lên GitHub Pages khi nhánh main thay đổi. Workflow: .github/workflows/deploy-pages.yml. Đây là bản demo dùng dữ liệu và thời gian giả lập, chưa có ví hoặc phần thưởng thật.
+
+# Atok App 2027 · Daily reward — Interactive demo (Demo 01 + Demo 02)
 
 Bản demo tương tác (production-like) của tính năng **Daily reward / Check-in**, dựng từ Figma
 `Atok App | 2027 → Home-Daily reward → Demo - 01`.
@@ -41,6 +49,9 @@ Segmented **Demo 01 / Demo 02** ở đầu bảng điều khiển (phím `1` / `
 - Lần 1 = Avatar bonus: % level × 1.81 (Level 80 → 8% = 0.1448). Lần 2 = 1.81 ATOK. Lần 3 = Distance bonus 1/2/3% × 1.81 tại 4/8/12 km.
 - Quãng đường tính ngay từ 07:00, chỉ trả thưởng ở lần 3; lần 3 cần đợi đủ 4 tiếng sau lần 2 và đi tối thiểu 4 km.
 - **Nhận thưởng (Demo 02, mới 07/12 – Figma 3387:66587)**: thông báo kiểu **Dynamic Island** (`src/features/daily-reward/v2/RewardIsland.tsx`). Một "đảo" đen hiện dưới thanh trạng thái → giọt mực (blob, hiệu ứng gooey bằng SVG filter) chảy ra, đứt và rơi xuống mang theo token → chạm đích thì nén lại rồi giãn ngang thành thanh 350×56 → hiện "1st Check-in / +0.1448", số dư hiện mờ dần rồi **chạy số kiểu đồng hồ đo** từ số dư cũ sang số dư mới (`src/components/Odometer.tsx`) → giữ ~1.5s rồi thu ngược về đảo và cộng thưởng (cả chuỗi ≈ 3.8s, đã rút gọn 07/12 từ ≈ 6.4s). Chạm vào thanh để đóng sớm.
+- **Thông báo mở khóa mốc Distance bonus (Demo 02, 07/12 – Figma section 3391:67504)**: `src/features/daily-reward/v2/DistanceIsland.tsx`. Khi quãng đường đi qua mốc 4 / 8 / 12 km (bấm +1 km / +4 km / Tự động đi), "đảo" dưới thanh trạng thái giãn thành thẻ đen 350×120 → mũi tên vị trí chạy từ **điểm xuất phát** của chặng (0 km, hoặc mốc trước đó) dọc thanh tiến trình, phần xanh lấp theo, hình người **đi bộ tại chỗ** (chân/tay chuyển động, `src/components/Walker.tsx`) → tới mốc thì mốc sáng lên (gợn sóng) và ổ khóa mở theo video ổ khóa v2 (quai nhấc lên rồi lật 180° quanh chân phải sang bên phải như xoay 3D, thân khóa lùi nhẹ sang trái, lỗ khóa xoay như vặn chìa – `src/components/UnlockLock.tsx`) → giữ ~1.5s rồi thu về đảo (chạm để đóng sớm). Nút **"🔓 Xem thông báo mở khóa mốc"** trong bảng điều khiển để xem lại bất cứ lúc nào.
+- **Thông báo Avatar bonus lên mốc (Demo 02, 07/12 – Figma section 3394:69463)**: `src/features/daily-reward/v2/AvatarIsland.tsx`, dùng chung khung chuyển động với màn nhận thưởng (`IslandDrop` trong `RewardIsland.tsx`): đảo → giọt mang ảnh avatar rơi xuống → giãn thành thanh 350×56 → "8% Bonus" chạy số sang "9% Bonus", bên phải "Avatar / Lv. 90". Kéo thanh Avatar level qua một mốc (vd. 80 → 90) hoặc bấm **"⭐ Lên mốc Avatar tiếp theo"** (sau khi đã check-in lần 1, nút này chỉ phát lại thông báo).
+- **Đồng bộ ô Avatar / Distance trên card**: khi thông báo bonus đang chạy, hai ô này giữ giá trị cũ; đúng lúc thông báo hiện bonus mới (số % bắt đầu chạy / ổ khóa mở) thì ô cập nhật: vòng tròn progress lấp tới giá trị mới, số % cuộn lên, vòng sáng lan ra và ô nảy nhẹ.
 - Màn nhận thưởng toàn màn hình **cũ** (có pháo giấy, `RewardScreen.tsx`) vẫn giữ nguyên code; bật lại bằng lựa chọn **"Màn nhận thưởng → Toàn màn hình (cũ)"** trong bảng điều khiển (Demo 02). Pháo giấy dùng mảnh giấy cong từ Figma "Confetti 2" (node 3332:83200).
 - Sau khi bấm **Collect** sẽ hiện pop-up **Personal Mission** (Bonus ATOK). **Not now** để tắt; **More ATOK** chỉ là demo UI.
 - Bảng điều khiển có thanh kéo **Avatar level** để xem bonus lần 1 thay đổi.

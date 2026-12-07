@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { DEFAULT_AVATAR_LEVEL, INITIAL_BALANCE, RULES, type BonusKind, type DemoId, type Rules } from './config';
+import { AVATAR_TIERS, DEFAULT_AVATAR_LEVEL, INITIAL_BALANCE, RULES, type BonusKind, type DemoId, type Rules } from './config';
 import {
   createDay,
   dayStartFor,
+  avatarPercent,
+  distanceTierIndex,
   firstReward,
   isTrackingDistance,
   nextResetAt,
@@ -65,6 +67,14 @@ export type Preset = 'first' | 'second' | 'third' | 'done';
 /** Demo 02 reward UI: the Dynamic-Island notification (current, Figma 3387:66587) or the
  *  older full-screen reward screen (kept for reuse). */
 export type RewardUi = 'island' | 'screen';
+/** Demo 02: in-app "bonus milestone unlocked" notification (Figma 3391:67504). */
+export type DistanceNoti = { id: number; fromKm: number; toKm: number; tier: number };
+/** Demo 02: in-app "avatar bonus went up" notification (Figma 3394:69463). */
+export type AvatarNoti = { id: number; fromLevel: number; toLevel: number; fromPct: number; toPct: number };
+type StatKind = 'avatar' | 'distance';
+/** While a bonus notification plays, the stat tiles keep showing the OLD value and
+ *  switch to the new one (with a pulse) exactly when the notification reveals it. */
+export type HeldStats = { avatarLevel?: number; distanceKm?: number };
 
 type Ctx = {
   demo: DemoId;
@@ -81,6 +91,17 @@ type Ctx = {
   pendingIndex: number;
   rewardUi: RewardUi;
   setRewardUi: (v: RewardUi) => void;
+  distanceNoti: DistanceNoti | null;
+  closeDistanceNoti: () => void;
+  /** Replay the milestone notification for the highest tier reached (or preview tier 1). */
+  previewDistanceNoti: () => void;
+  avatarNoti: AvatarNoti | null;
+  closeAvatarNoti: () => void;
+  /** Raise the avatar to the next bonus tier (or replay the notification at max level). */
+  previewAvatarNoti: () => void;
+  heldStats: HeldStats;
+  statPulse: Record<StatKind, number>;
+  releaseStat: (kind: StatKind) => void;
   sheet: BonusKind | null;
   toast: string | null;
   balanceBump: number;
@@ -141,6 +162,12 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const [autoWalk, setAutoWalk] = useState(false);
   const [popup, setPopup] = useState(false);
   const [fastForward, setFastForward] = useState(0);
+  const [distanceNoti, setDistanceNoti] = useState<DistanceNoti | null>(null);
+  const walkedRef = useRef(false); // true when the last distance change came from walking
+  const [avatarNoti, setAvatarNoti] = useState<AvatarNoti | null>(null);
+  const [heldStats, setHeldStats] = useState<HeldStats>({});
+  const [statPulse, setStatPulse] = useState<Record<StatKind, number>>({ avatar: 0, distance: 0 });
+  const avatarBurst = useRef<number | null>(null); // level before the current slider burst
 
   const demo = persisted.demo;
   const rules = RULES[demo];
@@ -193,6 +220,10 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     setSheet(null);
     setPage(null);
     setAutoWalk(false);
+    setDistanceNoti(null);
+    setAvatarNoti(null);
+    setHeldStats({});
+    avatarBurst.current = null;
   };
 
   /* ---------------- user actions ---------------- */
@@ -248,6 +279,7 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const addDistance = useCallback(
     (km: number) => {
       if (!isTrackingDistance(state, rules)) return;
+      walkedRef.current = true;
       update(
         (d) => ({ ...d, state: { ...d.state, distanceKm: round4(Math.min(99, d.state.distanceKm + km)) } }),
         km >= 1 ? `🏃 +${formatKm(km)} km` : undefined,
@@ -266,6 +298,77 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     const id = window.setInterval(() => addDistance(0.1), 250);
     return () => window.clearInterval(id);
   }, [autoWalk, tracking, state.distanceKm, addDistance]);
+
+  // Demo 02: when walking crosses a distance tier (4 / 8 / 12 km), show the in-app
+  // "bonus unlocked" notification. Only walking triggers it (not presets / resets).
+  const prevKm = useRef(state.distanceKm);
+  useEffect(() => {
+    const prev = prevKm.current;
+    const km = state.distanceKm;
+    prevKm.current = km;
+    const walked = walkedRef.current;
+    walkedRef.current = false;
+    if (demo !== 'd2' || !walked || km <= prev) return;
+    const before = distanceTierIndex(prev, rules);
+    const after = distanceTierIndex(km, rules);
+    if (after <= before) return;
+    const segStart = after === 0 ? 0 : rules.distanceTiers[after - 1].km;
+    // the arrow always starts from the beginning of the segment that leads to the milestone
+    setDistanceNoti({ id: Date.now(), fromKm: segStart, toKm: Math.min(km, 12), tier: after });
+    setHeldStats((h) => ({ ...h, distanceKm: prev }));
+  }, [state.distanceKm, demo, rules]);
+
+  const previewDistanceNoti = useCallback(() => {
+    const idx = distanceTierIndex(state.distanceKm, rules);
+    const tier = Math.max(0, idx);
+    const tierKm = rules.distanceTiers[tier].km;
+    const segStart = tier === 0 ? 0 : rules.distanceTiers[tier - 1].km;
+    setDistanceNoti({ id: Date.now(), fromKm: segStart, toKm: tierKm, tier });
+    setHeldStats((h) => ({ ...h, distanceKm: segStart }));
+  }, [state.distanceKm, rules]);
+
+  // Demo 02: once the avatar level settles (slider released), show the avatar bonus
+  // notification if the bonus % went up; otherwise just let the tile catch up.
+  useEffect(() => {
+    if (avatarBurst.current === null) return;
+    const id = window.setTimeout(() => {
+      const fromLevel = avatarBurst.current;
+      avatarBurst.current = null;
+      if (fromLevel === null) return;
+      const fromPct = avatarPercent(fromLevel);
+      const toPct = avatarPercent(state.avatarLevel);
+      if (demo === 'd2' && toPct > fromPct) {
+        setAvatarNoti({ id: Date.now(), fromLevel, toLevel: state.avatarLevel, fromPct, toPct });
+      } else {
+        setHeldStats((h) => ({ ...h, avatarLevel: undefined }));
+      }
+    }, 450);
+    return () => window.clearTimeout(id);
+  }, [state.avatarLevel, demo]);
+
+  const heldRef = useRef(heldStats);
+  heldRef.current = heldStats;
+  const releaseStat = useCallback((kind: StatKind) => {
+    const key = kind === 'avatar' ? 'avatarLevel' : 'distanceKm';
+    if (heldRef.current[key] === undefined) return;
+    heldRef.current = { ...heldRef.current, [key]: undefined };
+    setHeldStats((h) => ({ ...h, [key]: undefined }));
+    setStatPulse((p) => ({ ...p, [kind]: p[kind] + 1 }));
+  }, []);
+
+  const previewAvatarNoti = useCallback(() => {
+    const lv = state.avatarLevel;
+    const next = AVATAR_TIERS.find((t) => t.level > lv);
+    // before the 1st check-in the level can still change → really raise it to the next tier
+    if (next && state.checkIns.length === 0) {
+      setAvatarLevel(next.level);
+      return;
+    }
+    // already at the top tier: replay from the previous tier without changing data
+    const prevTier = [...AVATAR_TIERS].reverse().find((t) => t.percent < avatarPercent(lv)) ?? AVATAR_TIERS[0];
+    setHeldStats((h) => ({ ...h, avatarLevel: prevTier.level }));
+    setAvatarNoti({ id: Date.now(), fromLevel: prevTier.level, toLevel: lv, fromPct: prevTier.percent, toPct: avatarPercent(lv) });
+  }, [state.avatarLevel, state.checkIns.length]);
 
   // Auto fast-forward: the simulated clock runs `fastForward`× faster until the next
   // check-in unlocks (or the day resets), so the progress line can be watched filling up.
@@ -306,6 +409,11 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const setAvatarLevel = useCallback(
     (level: number) => {
       const lv = Math.max(1, Math.min(100, Math.round(level)));
+      if (persistedRef.current.demo === 'd2' && avatarBurst.current === null) {
+        const before = persistedRef.current.d2.state.avatarLevel;
+        avatarBurst.current = before;
+        setHeldStats((h) => ({ ...h, avatarLevel: before }));
+      }
       update((d) => ({ ...d, state: { ...d.state, avatarLevel: lv } }));
     },
     [update],
@@ -366,6 +474,21 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     pendingReward,
     pendingIndex,
     rewardUi,
+    distanceNoti,
+    closeDistanceNoti: () => {
+      releaseStat('distance');
+      setDistanceNoti(null);
+    },
+    avatarNoti,
+    closeAvatarNoti: () => {
+      releaseStat('avatar');
+      setAvatarNoti(null);
+    },
+    previewAvatarNoti,
+    heldStats,
+    statPulse,
+    releaseStat,
+    previewDistanceNoti,
     setRewardUi: (v: RewardUi) => {
       setRewardUi(v);
       try {

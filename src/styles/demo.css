@@ -781,3 +781,14 @@ html.is-app #root {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+.walk__hint {
+  margin: 8px 0 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.walk__preview {
+  width: 100%;
+}

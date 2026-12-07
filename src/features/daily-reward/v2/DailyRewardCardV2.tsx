@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
+import { useEffect } from 'react';
 import tokenActive from '../../../assets/mark-token-active.svg';
 import tokenDisabled from '../../../assets/mark-token-disabled.svg';
 import checkLine from '../../../assets/icon-check-line.svg';
@@ -16,7 +17,11 @@ import { useDailyReward } from '../store';
  * 1st Check-in 3315:52929 · Waiting 3318:66318 · 2nd Active 3315:54791 · 3rd Active 3323:67225.
  */
 export function DailyRewardCardV2() {
-  const { now, state, phase, rules, checkIn, openPage } = useDailyReward();
+  const { now, state, phase, rules, checkIn, openPage, heldStats, statPulse } = useDailyReward();
+  // While a bonus notification is playing the tiles keep the old value; they switch (with a
+  // pulse) when the notification reveals the new bonus.
+  const avatarLevel = heldStats.avatarLevel ?? state.avatarLevel;
+  const distanceKm = heldStats.distanceKm ?? state.distanceKm;
   const n = state.checkIns.length;
 
   let label = 'Check-in';
@@ -28,7 +33,7 @@ export function DailyRewardCardV2() {
   const labelKey = label.startsWith('Next') ? 'next' : label.startsWith('New') ? 'new' : label;
 
   const amounts = [
-    formatAtok(n >= 1 ? state.checkIns[0].amount : firstReward(state, rules)),
+    formatAtok(n >= 1 ? state.checkIns[0].amount : firstReward({ ...state, avatarLevel }, rules)),
     formatAtok(n >= 2 ? state.checkIns[1].amount : rules.base),
     n >= 3 ? formatAtok(state.checkIns[2].amount) : '???',
   ];
@@ -62,13 +67,13 @@ export function DailyRewardCardV2() {
           <span className="stat__value">{formatAtok(rules.base)}</span>
           <Sub label="Assets" value={`${rules.digitalEditions} DE`} />
         </StatTile>
-        <StatTile kind="avatar" onClick={() => openPage('avatar')}>
-          <Ring percent={avatarPercent(state.avatarLevel)} value={state.avatarLevel / 100} color="#0F73FF" />
-          <Sub label="Avatar" value={`Level ${state.avatarLevel}`} />
+        <StatTile kind="avatar" onClick={() => openPage('avatar')} pulse={statPulse.avatar}>
+          <Ring percent={avatarPercent(avatarLevel)} value={avatarLevel / 100} color="#0F73FF" pulse={statPulse.avatar} />
+          <Sub label="Avatar" value={`Level ${avatarLevel}`} />
         </StatTile>
-        <StatTile kind="distance" onClick={() => openPage('distance')}>
-          <TierRing km={state.distanceKm} percent={distancePercent(state.distanceKm, rules)} tiers={rules.distanceTiers} />
-          <Sub label="Distance" value={`${formatKm(state.distanceKm)} Km`} />
+        <StatTile kind="distance" onClick={() => openPage('distance')} pulse={statPulse.distance}>
+          <TierRing km={distanceKm} percent={distancePercent(distanceKm, rules)} tiers={rules.distanceTiers} pulse={statPulse.distance} />
+          <Sub label="Distance" value={`${formatKm(distanceKm)} Km`} />
         </StatTile>
       </div>
 
@@ -158,16 +163,23 @@ function StatTile({
   kind,
   onClick,
   badge = false,
+  pulse = 0,
   children,
 }: {
   kind: 'assets' | 'avatar' | 'distance';
   onClick: () => void;
   badge?: boolean;
+  /** Increments when the tile's bonus goes up → a short celebratory bounce. */
+  pulse?: number;
   children: React.ReactNode;
 }) {
   const g = GRADIENT[kind];
+  const controls = useAnimationControls();
+  useEffect(() => {
+    if (pulse) void controls.start({ scale: [1, 1.06, 0.985, 1], transition: { duration: 0.55, ease: 'easeOut', delay: 0.1 } });
+  }, [pulse, controls]);
   return (
-    <motion.button className={`stat stat--${kind}`} whileTap={{ scale: 0.96 }} onClick={onClick}>
+    <motion.button className={`stat stat--${kind}`} whileTap={{ scale: 0.96 }} animate={controls} onClick={onClick}>
       <span className="stat__block">
         <span className="stat__bg" style={{ background: g.bg }}>
           <img src={g.src} alt="" style={{ inset: g.inset }} />
@@ -192,9 +204,44 @@ function Sub({ label, value }: { label: string; value: string }) {
 const R = 22.56; // 2.88px stroke in a 48px box
 const C = 2 * Math.PI * R;
 
-function Ring({ percent, value, color }: { percent: number; value: number; color: string }) {
+/** Percent label that rolls up when it changes (old value slides out, new one in). */
+function RingLabel({ percent }: { percent: number }) {
+  return (
+    <span className="ring48__label">
+      <AnimatePresence initial={false} mode="popLayout">
+        <motion.b
+          key={percent}
+          initial={{ y: 14, opacity: 0, filter: 'blur(2px)' }}
+          animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
+          exit={{ y: -14, opacity: 0, filter: 'blur(2px)' }}
+          transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+        >
+          {percent}%
+        </motion.b>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** Soft ring of light that expands once when the bonus goes up. */
+function RingGlow({ pulse, color }: { pulse: number; color: string }) {
+  if (!pulse) return null;
+  return (
+    <motion.span
+      key={pulse}
+      className="ring48__glow"
+      style={{ borderColor: color, boxShadow: `0 0 12px ${color}` }}
+      initial={{ scale: 0.85, opacity: 0.9 }}
+      animate={{ scale: 1.45, opacity: 0 }}
+      transition={{ duration: 0.8, ease: 'easeOut' }}
+    />
+  );
+}
+
+function Ring({ percent, value, color, pulse = 0 }: { percent: number; value: number; color: string; pulse?: number }) {
   return (
     <span className="ring48">
+      <RingGlow pulse={pulse} color={color} />
       <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden>
         <circle cx={24} cy={24} r={R} className="ring48__track" />
         <g transform="rotate(-90 24 24)">
@@ -211,16 +258,17 @@ function Ring({ percent, value, color }: { percent: number; value: number; color
           />
         </g>
       </svg>
-      <b>{percent}%</b>
+      <RingLabel percent={percent} />
     </span>
   );
 }
 
-function TierRing({ km, percent, tiers }: { km: number; percent: number; tiers: { km: number }[] }) {
+function TierRing({ km, percent, tiers, pulse = 0 }: { km: number; percent: number; tiers: { km: number }[]; pulse?: number }) {
   const gap = 0.045 * C;
   const seg = C / 3 - gap;
   return (
     <span className="ring48">
+      <RingGlow pulse={pulse} color="#40E7AD" />
       <svg width={48} height={48} viewBox="0 0 48 48" aria-hidden>
         {tiers.map((t, i) => {
           const from = i === 0 ? 0 : tiers[i - 1].km;
@@ -243,7 +291,7 @@ function TierRing({ km, percent, tiers }: { km: number; percent: number; tiers: 
           );
         })}
       </svg>
-      <b>{percent}%</b>
+      <RingLabel percent={percent} />
     </span>
   );
 }

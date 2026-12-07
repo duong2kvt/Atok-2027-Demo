@@ -2003,3 +2003,183 @@ h3 {
   height: 1.3em;
   line-height: 1.3;
 }
+
+/* ---------- Distance bonus unlocked – island notification (Figma 3391:67504) ---------- */
+
+.di {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  pointer-events: none;
+}
+
+.di__card {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: #121212;
+  color: #fff;
+  overflow: hidden;
+  text-align: left;
+  pointer-events: auto;
+  transform-origin: 50% 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.di__content {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 326px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.di__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 8px 0;
+}
+
+.di__runner {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.di__title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+}
+
+.di__lock {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+
+.di__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.di__track {
+  position: relative;
+  width: 310px;
+  height: 4px;
+}
+
+.di__seg {
+  position: absolute;
+  top: 0;
+  height: 4px;
+  border-radius: 1000px;
+  background: rgba(255, 255, 255, 0.52);
+  overflow: hidden;
+}
+
+.di__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 1000px;
+  background: linear-gradient(90deg, #40e7ad, #5aedba);
+  transform-origin: 0 50%;
+}
+
+.di__stop {
+  position: absolute;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #121212;
+  border: 2px solid #4a4d4c;
+  transition: border-color 0.2s, box-shadow 0.3s;
+}
+
+.di__stop.is-lit {
+  border-color: #40e7ad;
+  box-shadow: 0 0 8px #40e7ad;
+}
+
+.di__ripple {
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid #40e7ad;
+}
+
+.di__arrow {
+  position: absolute;
+  left: 0;
+  top: -5.35px;
+  max-width: none;
+}
+
+.di__labels {
+  display: grid;
+  grid-template-columns: repeat(3, 92.7px);
+  gap: 16px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Avatar bonus island (Figma 3394:69463) – avatar 32px, white 1px ring, soft blue bg */
+.ai__avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #b3d0ff;
+  overflow: hidden;
+}
+
+.ai__avatar img {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+.ai__main {
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+}
+
+/* stat ring: rolling % label + one-shot glow when the bonus goes up */
+.ring48__label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 24px;
+  overflow: hidden;
+}
+
+.ring48__label b {
+  grid-area: 1 / 1;
+}
+
+.ring48__glow {
+  position: absolute;
+  inset: 0;
+  border: 2px solid;
+  border-radius: 50%;
+  pointer-events: none;
+}

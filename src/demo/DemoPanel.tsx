@@ -31,6 +31,8 @@ const RULE_NOTES: Record<DemoId, string[]> = {
     'Chạm vào ô Assets / Avatar / Distance để mở trang giải thích bonus.',
     'Nhận thưởng (mới): thông báo kiểu Dynamic Island – giọt mực rơi từ đảo xuống, giãn thành thanh đen, số dư chạy như đồng hồ đo rồi tự thu về (chạm vào thanh để đóng sớm). Chọn "Toàn màn hình (cũ)" ở trên để dùng lại màn pháo giấy.',
     'Sau khi nhận thưởng sẽ hiện pop-up Personal Mission (bấm Not now để tắt).',
+    'Khi đi qua mốc 4 / 8 / 12 km sẽ hiện thông báo mở khóa bonus (kiểu Dynamic Island): mũi tên chạy tới mốc, mốc sáng lên và ổ khóa bật mở.',
+    'Khi Avatar lên mốc bonus mới (vd. Lv 80 → 90: 8% → 9%) sẽ hiện thông báo Avatar bonus: số % cũ chạy sang số mới. Ô Avatar / Distance trên card cập nhật đúng lúc thông báo hiện số mới.',
   ],
 };
 
@@ -263,6 +265,14 @@ export function DemoPanel() {
               {d.autoWalk ? '⏸ Dừng' : '🏃 Tự động đi'}
             </button>
           </div>
+          {demo === 'd2' && (
+            <>
+              <p className="walk__hint">Đi qua mốc 4 / 8 / 12 km sẽ bật thông báo "mở khóa bonus" kiểu Dynamic Island.</p>
+              <button className="panel-btn walk__preview" onClick={d.previewDistanceNoti}>
+                🔓 Xem thông báo mở khóa mốc
+              </button>
+            </>
+          )}
         </div>
 
         {demo === 'd2' && (
@@ -285,6 +295,10 @@ export function DemoPanel() {
               aria-label="Avatar level"
             />
             <p className="panel__hint">{n > 0 ? 'Đã check-in lần 1 – level được chốt cho hôm nay.' : 'Kéo để xem bonus lần 1 thay đổi theo level.'}</p>
+            <p className="walk__hint">Kéo level lên qua một mốc (vd. 80 → 90) sẽ bật thông báo Avatar bonus kiểu Dynamic Island.</p>
+            <button className="panel-btn walk__preview" onClick={d.previewAvatarNoti}>
+              ⭐ {n > 0 || avatarPercent(state.avatarLevel) >= 12 ? 'Xem thông báo Avatar bonus' : 'Lên mốc Avatar tiếp theo'}
+            </button>
           </div>
         )}
       </section>

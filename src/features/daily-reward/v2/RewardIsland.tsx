@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, type MotionValue } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AtokToken } from '../../../components/AtokToken';
 import { Odometer } from '../../../components/Odometer';
 import { formatAtok, formatBalance } from '../../../lib/format';
@@ -38,12 +38,27 @@ type Phase = 'drop' | 'pill' | 'content' | 'count' | 'exit';
 
 const sleep = (s: number) => new Promise<void>((r) => window.setTimeout(r, s * 1000));
 
-export function RewardIsland() {
-  const { state, pendingReward, pendingIndex, collect } = useDailyReward();
+type IslandDropProps = {
+  /** 32px icon carried by the drop and shown at the left of the pill. */
+  icon: ReactNode;
+  /** Big text; `play` turns true when its change animation should run. */
+  main: (play: boolean) => ReactNode;
+  /** Right column: small grey label + green value. */
+  label: string;
+  value: string;
+  ariaLabel: string;
+  /** Fired when the main text starts changing (e.g. to sync other UI). */
+  onChange?: () => void;
+  /** Fired after the island has gone back up. */
+  onDone: () => void;
+};
+
+/** The island → drop → pill notification shell, shared by the reward and the avatar bonus. */
+export function IslandDrop({ icon, main, label, value, ariaLabel, onChange, onDone }: IslandDropProps) {
+  const cb = useRef({ onChange, onDone });
+  cb.current = { onChange, onDone };
   const [phase, setPhase] = useState<Phase>('drop');
   const skip = useRef<() => void>(() => {});
-  const fromBalance = useRef(state.balance).current;
-  const toBalance = fromBalance + pendingReward;
 
   // island
   const islandO = useMotionValue(0);
@@ -138,6 +153,7 @@ export function RewardIsland() {
       await Promise.race([sleep(0.32), skipped]);
       if (cancelled) return;
       setPhase('count');
+      cb.current.onChange?.();
       await Promise.race([sleep(HOLD_S), skipped]);
       if (cancelled) return;
 
@@ -166,7 +182,7 @@ export function RewardIsland() {
       go(islandSY, [1, 1.1, 0.5], { duration: 0.2 });
       await all(go(islandO, 0, { duration: 0.18, delay: 0.03 }), go(islandSX, 0.4, { duration: 0.2, ease: 'easeIn' }));
       if (cancelled) return;
-      collect();
+      cb.current.onDone();
     };
     void run();
     return () => {
@@ -176,7 +192,6 @@ export function RewardIsland() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const label = `${['1st', '2nd', '3rd'][pendingIndex] ?? '1st'} Check-in`;
   const showContent = phase === 'content' || phase === 'count';
 
   return (
@@ -237,7 +252,7 @@ export function RewardIsland() {
           opacity: tokenO,
         }}
       >
-        <AtokToken size={32} spinning={false} />
+        {icon}
       </motion.div>
 
       {/* crisp pill (Figma "Snackbar/Top") */}
@@ -246,10 +261,10 @@ export function RewardIsland() {
         className="ri__pill"
         style={{ top: PILL_TOP, height: PILL_H, left: pillLeft, width: pillW, opacity: pillO, scaleX: pillSX, scaleY: pillSY }}
         onClick={() => skip.current()}
-        aria-label={`${label}: +${formatAtok(pendingReward)} ATOK. Balance ${formatBalance(toBalance)}`}
+        aria-label={ariaLabel}
       >
         <span className="ri__token">
-          <AtokToken size={32} spinning={false} />
+          {icon}
         </span>
 
         <motion.span
@@ -258,7 +273,7 @@ export function RewardIsland() {
           animate={showContent ? { opacity: 1, filter: 'blur(0px)', x: 0 } : { opacity: 0, filter: 'blur(6px)', x: -6 }}
           transition={{ duration: showContent ? 0.3 : 0.1, delay: showContent && phase === 'content' ? 0.06 : 0, ease: [0.22, 1, 0.36, 1] }}
         >
-          <Odometer from={fromBalance} to={toBalance} format={formatBalance} play={phase === 'count' || phase === 'exit'} duration={0.7} stagger={0.07} />
+          {main(phase === 'count' || phase === 'exit')}
         </motion.span>
 
         <motion.span
@@ -268,9 +283,29 @@ export function RewardIsland() {
           transition={{ duration: showContent ? 0.28 : 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
           <span className="ri__label">{label}</span>
-          <span className="ri__amount">+{formatAtok(pendingReward)}</span>
+          <span className="ri__amount">{value}</span>
         </motion.span>
       </motion.button>
     </div>
+  );
+}
+
+/** Check-in reward (Figma 3387:66587): token drop + balance rolling to the new total. */
+export function RewardIsland() {
+  const { state, pendingReward, pendingIndex, collect } = useDailyReward();
+  const fromBalance = useRef(state.balance).current;
+  const toBalance = fromBalance + pendingReward;
+  const label = `${['1st', '2nd', '3rd'][pendingIndex] ?? '1st'} Check-in`;
+  return (
+    <IslandDrop
+      icon={<AtokToken size={32} spinning={false} />}
+      main={(play) => (
+        <Odometer from={fromBalance} to={toBalance} format={formatBalance} play={play} duration={0.7} stagger={0.07} />
+      )}
+      label={label}
+      value={`+${formatAtok(pendingReward)}`}
+      ariaLabel={`${label}: +${formatAtok(pendingReward)} ATOK. Balance ${formatBalance(toBalance)}`}
+      onDone={collect}
+    />
   );
 }
