@@ -15,7 +15,7 @@ import { useDailyReward } from '../store';
 const TITLES = { assets: 'Basic daily rewards', avatar: 'Avatar bonus', distance: 'Distance bonus' } as const;
 
 export function BonusPage({ kind }: { kind: 'assets' | 'avatar' | 'distance' }) {
-  const { now, closePage, showToast } = useDailyReward();
+  const { now, closePage, showToast, openShop } = useDailyReward();
   return (
     <div className="bonus-page">
       <header className="bonus-page__top">
@@ -41,7 +41,7 @@ export function BonusPage({ kind }: { kind: 'assets' | 'avatar' | 'distance' }) 
         )}
         {kind === 'assets' && (
           <div className="bonus-page__actions">
-            <Button onClick={() => showToast('Opening Store… (out of demo scope)')}>Go to store</Button>
+            <Button onClick={openShop}>Go to store</Button>
           </div>
         )}
         <HomeIndicator />

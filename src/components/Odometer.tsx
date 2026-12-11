@@ -40,6 +40,20 @@ export function Odometer({
     <span className={`odo ${className ?? ''}`} aria-label={format(play ? to : from)}>
       {cols.map((c, i) => {
         if (c.kind === 'char') {
+          if (c.lead) {
+            return (
+              <motion.span
+                key={i}
+                className="odo__char odo__lead"
+                aria-hidden
+                initial={false}
+                animate={{ maxWidth: play ? '0.6em' : '0em', opacity: play ? 1 : 0 }}
+                transition={{ duration: play ? 0.35 : 0, ease: 'easeOut' }}
+              >
+                {c.char}
+              </motion.span>
+            );
+          }
           return (
             <span key={i} className="odo__char" aria-hidden>
               {c.char}
@@ -56,8 +70,16 @@ export function Odometer({
         const k = order.get(c) ?? 0;
         const d = duration + k * stagger;
         const steps = c.from + c.dist; // index of the final digit in the strip
+        const Wrap = c.lead ? motion.span : 'span';
+        const leadProps = c.lead
+          ? {
+              initial: false,
+              animate: { maxWidth: play ? '0.8em' : '0em' },
+              transition: { duration: play ? 0.35 : 0, ease: 'easeOut' as const },
+            }
+          : {};
         return (
-          <span key={i} className="odo__col" aria-hidden>
+          <Wrap key={i} className={`odo__col ${c.lead ? 'odo__lead' : ''}`} aria-hidden {...leadProps}>
             <span className="odo__sizer">0</span>
             <motion.span
               className="odo__strip"
@@ -82,17 +104,17 @@ export function Odometer({
               }
             >
               {Array.from({ length: steps + 1 }, (_, n) => (
-                <span key={n}>{n % 10}</span>
+                <span key={n}>{c.lead && n === 0 ? '\u00a0' : n % 10}</span>
               ))}
             </motion.span>
-          </span>
+          </Wrap>
         );
       })}
     </span>
   );
 }
 
-type Col = { kind: 'char'; char: string } | { kind: 'digit'; from: number; to: number; dist: number };
+type Col = { kind: 'char'; char: string; lead?: boolean } | { kind: 'digit'; from: number; to: number; dist: number; lead?: boolean };
 
 function buildColumns(from: number, to: number, format: (v: number) => string, decimals: number): Col[] {
   const a = format(from);
@@ -108,12 +130,13 @@ function buildColumns(from: number, to: number, format: (v: number) => string, d
   for (let i = b.length - 1; i >= 0; i--) {
     const ch = b[i];
     if (!/\d/.test(ch)) {
-      cols.unshift({ kind: 'char', char: ch });
+      cols.unshift({ kind: 'char', char: ch, lead: aa[i] === ' ' } as Col);
       continue;
     }
     const p = 10 ** place;
     const ticks = Math.floor(T / p) - Math.floor(F / p);
-    const fromDigit = /\d/.test(aa[i] ?? '') ? Number(aa[i]) : 0;
+    const lead = !/\d/.test(aa[i] ?? '');
+    const fromDigit = lead ? 0 : Number(aa[i]);
     const toDigit = Number(ch);
     let dist = 0;
     if (ticks > 0) {
@@ -124,7 +147,7 @@ function buildColumns(from: number, to: number, format: (v: number) => string, d
       dist = base + turns * 10;
       if (dist === 0) dist = 10;
     }
-    cols.unshift({ kind: 'digit', from: fromDigit, to: toDigit, dist });
+    cols.unshift({ kind: 'digit', from: fromDigit, to: toDigit, dist, lead });
     place++;
   }
   return cols;

@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/demo.css';
+import './styles/shop.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

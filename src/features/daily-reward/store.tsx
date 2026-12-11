@@ -16,6 +16,7 @@ import {
   type Phase,
 } from './engine';
 import { formatAtok, formatKm } from '../../lib/format';
+import { DE_LEVELS, LOW_BALANCE, redeemQuote } from '../shop/data';
 
 /* ------------------------------------------------------------------ */
 /* Persistence                                                         */
@@ -76,6 +77,32 @@ type StatKind = 'avatar' | 'distance';
  *  switch to the new one (with a pulse) exactly when the notification reveals it. */
 export type HeldStats = { avatarLevel?: number; distanceKm?: number };
 
+/* ---------------- Digital Edition store (Figma "Shop" 2465:40713) ---------------- */
+
+export type ShopRoute =
+  | { name: 'intro' }
+  | { name: 'list' }
+  | { name: 'detail'; level: number }
+  | { name: 'review'; level: number }
+  | { name: 'pin'; level: number }
+  | { name: 'result'; level: number; txId: string; at: number };
+export type AuthMode = 'faceid' | 'pin';
+/** Owned Digital Editions bought in the demo (Demo 02) – each adds its BDR to the base. */
+type ShopPersisted = { owned: number[]; sold: Record<number, number>; savedBalance: number | null };
+const SHOP_KEY = 'atok.shop.v1';
+function loadShop(): ShopPersisted {
+  try {
+    const raw = localStorage.getItem(SHOP_KEY);
+    if (raw) return JSON.parse(raw) as ShopPersisted;
+  } catch {
+    /* ignore */
+  }
+  return { owned: [], sold: {}, savedBalance: null };
+}
+export type BdrNoti = { id: number; from: number; to: number; delta: number };
+/** Replay of the check-in reward island – shows the next (or last) reward, changes no data. */
+export type RewardPreview = { id: number; amount: number; index: number };
+
 type Ctx = {
   demo: DemoId;
   rules: Rules;
@@ -100,6 +127,31 @@ type Ctx = {
   /** Raise the avatar to the next bonus tier (or replay the notification at max level). */
   previewAvatarNoti: () => void;
   heldStats: HeldStats;
+  /* shop */
+  shopStack: ShopRoute[];
+  openShop: () => void;
+  shopPush: (r: ShopRoute) => void;
+  shopBack: () => void;
+  closeShop: () => void;
+  shopRemaining: (level: number) => number;
+  ownedDE: number[];
+  /** Redeem the DE: deducts the balance, adds its BDR, returns the result route. */
+  redeem: (level: number) => void;
+  authMode: AuthMode;
+  setAuthMode: (m: AuthMode) => void;
+  lowBalance: boolean;
+  setLowBalance: (v: boolean) => void;
+  resetShop: () => void;
+  bdrNoti: BdrNoti | null;
+  closeBdrNoti: () => void;
+  /* Dynamic-Island shortcut (demo panel option) */
+  islandShortcut: boolean;
+  setIslandShortcut: (v: boolean) => void;
+  rewardPreview: RewardPreview | null;
+  previewRewardIsland: () => void;
+  closeRewardPreview: () => void;
+  previewBdrNoti: () => void;
+  replayAvatarNoti: () => void;
   statPulse: Record<StatKind, number>;
   releaseStat: (kind: StatKind) => void;
   sheet: BonusKind | null;
@@ -168,9 +220,47 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
   const [heldStats, setHeldStats] = useState<HeldStats>({});
   const [statPulse, setStatPulse] = useState<Record<StatKind, number>>({ avatar: 0, distance: 0 });
   const avatarBurst = useRef<number | null>(null); // level before the current slider burst
+  const [shop, setShop] = useState<ShopPersisted>(loadShop);
+  const [shopStack, setShopStack] = useState<ShopRoute[]>([]);
+  const [authMode, setAuthMode] = useState<AuthMode>('faceid');
+  const [bdrNoti, setBdrNoti] = useState<BdrNoti | null>(null);
+  const [rewardPreview, setRewardPreview] = useState<RewardPreview | null>(null);
+  const [islandShortcut, setIslandShortcutState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('atok.island-shortcut') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setIslandShortcut = useCallback((v: boolean) => {
+    setIslandShortcutState(v);
+    try {
+      localStorage.setItem('atok.island-shortcut', v ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SHOP_KEY, JSON.stringify(shop));
+    } catch {
+      /* ignore */
+    }
+  }, [shop]);
 
   const demo = persisted.demo;
-  const rules = RULES[demo];
+  // Demo 02: every Digital Edition bought in the store adds its BDR to the base reward.
+  const shopBdr = useMemo(
+    () => Math.round(shop.owned.reduce((sum, l) => sum + DE_LEVELS[l - 1].bdr, 0) * 1e4) / 1e4,
+    [shop.owned],
+  );
+  const rules = useMemo<Rules>(
+    () =>
+      demo === 'd2'
+        ? { ...RULES.d2, base: Math.round((RULES.d2.base + shopBdr) * 1e4) / 1e4, digitalEditions: RULES.d2.digitalEditions + shop.owned.length }
+        : RULES[demo],
+    [demo, shopBdr, shop.owned.length],
+  );
   const data = persisted[demo];
   const now = realNow + data.offsetMs;
   const state = useMemo(() => normalize(data.state, now, rules), [data.state, now, rules]);
@@ -222,8 +312,11 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     setAutoWalk(false);
     setDistanceNoti(null);
     setAvatarNoti(null);
+    setRewardPreview(null);
     setHeldStats({});
     avatarBurst.current = null;
+    setShopStack([]);
+    setBdrNoti(null);
   };
 
   /* ---------------- user actions ---------------- */
@@ -370,6 +463,81 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     setAvatarNoti({ id: Date.now(), fromLevel: prevTier.level, toLevel: lv, fromPct: prevTier.percent, toPct: avatarPercent(lv) });
   }, [state.avatarLevel, state.checkIns.length]);
 
+  /* ---------------- Dynamic-Island previews (shortcut) – replay only, no data changes ---------------- */
+
+  const previewRewardIsland = useCallback(() => {
+    const n = state.checkIns.length;
+    // the next reward while there is one, otherwise replay the last one
+    const amount = n < 3 ? upcomingReward(state, rules) : state.checkIns[n - 1].amount;
+    setRewardPreview({ id: Date.now(), amount, index: n < 3 ? n : n - 1 });
+  }, [state, rules]);
+
+  const previewBdrNoti = useCallback(() => {
+    const lv = DE_LEVELS[DE_LEVELS.length - 1]; // Figma 3652:105067: Level 10 → +193.9394
+    setBdrNoti({ id: Date.now(), from: rules.base, to: Math.round((rules.base + lv.bdr) * 1e4) / 1e4, delta: lv.bdr });
+  }, [rules.base]);
+
+  const replayAvatarNoti = useCallback(() => {
+    const lv = state.avatarLevel;
+    const pct = avatarPercent(lv);
+    const prevTier = [...AVATAR_TIERS].reverse().find((t) => t.percent < pct) ?? AVATAR_TIERS[0];
+    setHeldStats((h) => ({ ...h, avatarLevel: prevTier.level }));
+    setAvatarNoti({ id: Date.now(), fromLevel: prevTier.level, toLevel: lv, fromPct: prevTier.percent, toPct: pct });
+  }, [state.avatarLevel]);
+
+  /* ---------------- shop actions ---------------- */
+
+  const openShop = useCallback(() => setShopStack([{ name: 'intro' }]), []);
+  const shopPush = useCallback((r: ShopRoute) => setShopStack((s) => [...s, r]), []);
+  const shopBack = useCallback(() => setShopStack((s) => s.slice(0, -1)), []);
+  const closeShop = useCallback(() => setShopStack([]), []);
+  const shopRemaining = useCallback((level: number) => DE_LEVELS[level - 1].remaining - (shop.sold[level] ?? 0), [shop.sold]);
+
+  const redeem = useCallback(
+    (level: number) => {
+      const lv = DE_LEVELS[level - 1];
+      const { total } = redeemQuote(lv);
+      const fromBdr = rules.base;
+      update(
+        (d) => ({ ...d, state: { ...d.state, balance: Math.round((d.state.balance - total) * 1e4) / 1e4 } }),
+        `🛒 Redeem DE Level ${level} · −${total.toLocaleString('en-US')} ATOK`,
+      );
+      setShop((s) => ({ ...s, owned: [...s.owned, level], sold: { ...s.sold, [level]: (s.sold[level] ?? 0) + 1 } }));
+      const txId = '#' + String(29070000 + Math.floor(Math.random() * 9999)).padStart(8, '0');
+      setShopStack((s) => [...s.filter((r) => r.name !== 'pin'), { name: 'result', level, txId, at: Date.now() + data.offsetMs }]);
+      // BDR Dynamic (Figma 3652:105067) after the result screen settles
+      window.setTimeout(
+        () => setBdrNoti({ id: Date.now(), from: fromBdr, to: Math.round((fromBdr + lv.bdr) * 1e4) / 1e4, delta: lv.bdr }),
+        700,
+      );
+    },
+    [rules.base, update, data.offsetMs],
+  );
+
+  const setLowBalance = useCallback(
+    (v: boolean) => {
+      if (v && shop.savedBalance === null) {
+        const cur = persistedRef.current[persistedRef.current.demo].state.balance;
+        setShop((s) => ({ ...s, savedBalance: cur }));
+        update((d) => ({ ...d, state: { ...d.state, balance: LOW_BALANCE } }), '💸 Demo: balance set to 290.8826 ATOK');
+      } else if (!v && shop.savedBalance !== null) {
+        const back = shop.savedBalance;
+        setShop((s) => ({ ...s, savedBalance: null }));
+        update((d) => ({ ...d, state: { ...d.state, balance: back } }), '💰 Demo: balance restored');
+      }
+    },
+    [shop.savedBalance, update],
+  );
+
+  const resetShop = useCallback(() => {
+    if (shop.savedBalance !== null) {
+      const back = shop.savedBalance;
+      update((d) => ({ ...d, state: { ...d.state, balance: back } }));
+    }
+    setShop({ owned: [], sold: {}, savedBalance: null });
+    setShopStack([]);
+  }, [shop.savedBalance, update]);
+
   // Auto fast-forward: the simulated clock runs `fastForward`× faster until the next
   // check-in unlocks (or the day resets), so the progress line can be watched filling up.
   useEffect(() => {
@@ -486,6 +654,28 @@ export function DailyRewardProvider({ children }: { children: ReactNode }) {
     },
     previewAvatarNoti,
     heldStats,
+    shopStack,
+    openShop,
+    shopPush,
+    shopBack,
+    closeShop,
+    shopRemaining,
+    ownedDE: shop.owned,
+    redeem,
+    authMode,
+    setAuthMode,
+    lowBalance: shop.savedBalance !== null,
+    setLowBalance,
+    resetShop,
+    bdrNoti,
+    closeBdrNoti: () => setBdrNoti(null),
+    islandShortcut,
+    setIslandShortcut,
+    rewardPreview,
+    previewRewardIsland,
+    closeRewardPreview: () => setRewardPreview(null),
+    previewBdrNoti,
+    replayAvatarNoti,
     statPulse,
     releaseStat,
     previewDistanceNoti,

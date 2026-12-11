@@ -10,6 +10,9 @@ import { DistanceIsland } from './features/daily-reward/v2/DistanceIsland';
 import { AvatarIsland } from './features/daily-reward/v2/AvatarIsland';
 import { DailyRewardProvider, useDailyReward } from './features/daily-reward/store';
 import { HomeScreen } from './screens/HomeScreen';
+import { ShopFlow } from './features/shop/ShopFlow';
+import { BdrIsland } from './features/shop/BdrIsland';
+import { IslandShortcut } from './demo/IslandShortcut';
 
 export default function App() {
   return (
@@ -26,6 +29,8 @@ const DEVICE_H = 844;
 function Stage() {
   const isMobile = useIsMobile();
   const { scale, height, fill } = useDeviceScale(isMobile);
+  const { demo, islandShortcut } = useDailyReward();
+  const showIsl = demo === 'd2' && islandShortcut;
   useAppChrome(isMobile);
 
   return (
@@ -43,8 +48,10 @@ function Stage() {
           >
             <PhoneApp />
           </div>
+          {showIsl && !isMobile && <IslandShortcut mobile={false} />}
         </div>
       </div>
+      {showIsl && isMobile && <IslandShortcut mobile />}
       {isMobile && <MobileDemoMenu />}
     </div>
   );
@@ -224,7 +231,7 @@ function useIsMobile() {
 }
 
 function PhoneApp() {
-  const { screen, toast, page, demo, rewardUi, distanceNoti, avatarNoti } = useDailyReward();
+  const { screen, toast, page, demo, rewardUi, distanceNoti, avatarNoti, bdrNoti, rewardPreview } = useDailyReward();
   const island = demo === 'd2' && rewardUi === 'island';
   return (
     <div className="phone">
@@ -254,6 +261,7 @@ function PhoneApp() {
           </motion.div>
         )}
       </AnimatePresence>
+      <ShopFlow />
       <AnimatePresence>
         {screen === 'reward' && !island && (
           <motion.div
@@ -273,6 +281,8 @@ function PhoneApp() {
         {distanceNoti && screen !== 'reward' && <DistanceIsland key={distanceNoti.id} noti={distanceNoti} />}
       </AnimatePresence>
       {avatarNoti && screen !== 'reward' && !distanceNoti && <AvatarIsland key={avatarNoti.id} noti={avatarNoti} />}
+      {bdrNoti && <BdrIsland key={bdrNoti.id} noti={bdrNoti} />}
+      {rewardPreview && screen !== 'reward' && <RewardIsland key={rewardPreview.id} preview={rewardPreview} />}
       <BonusSheet />
       <PersonalMissionPopup />
       <AnimatePresence>

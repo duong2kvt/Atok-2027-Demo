@@ -37,6 +37,11 @@ export function formatAtok(v: number): string {
   return String(Math.round(v * 10_000) / 10_000);
 }
 
+/** Demo 02 card: at most 2 decimals, trailing zeros trimmed – 0.39 / 198.78 / 1.81 / 1,234.5 */
+export function formatAtok2(v: number): string {
+  return v.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
 /** 4.2 / 12.4 / 0 */
 export function formatKm(v: number): string {
   return String(Math.round(v * 10) / 10);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AtokToken } from '../../../components/AtokToken';
 import { Odometer } from '../../../components/Odometer';
 import { formatAtok, formatBalance } from '../../../lib/format';
-import { useDailyReward } from '../store';
+import { useDailyReward, type RewardPreview } from '../store';
 
 /**
  * Reward notification inspired by the Dynamic Island (Figma "Reward screen" 3387:66587,
@@ -291,11 +291,13 @@ export function IslandDrop({ icon, main, label, value, ariaLabel, onChange, onDo
 }
 
 /** Check-in reward (Figma 3387:66587): token drop + balance rolling to the new total. */
-export function RewardIsland() {
-  const { state, pendingReward, pendingIndex, collect } = useDailyReward();
+export function RewardIsland({ preview }: { preview?: RewardPreview } = {}) {
+  const { state, pendingReward, pendingIndex, collect, closeRewardPreview } = useDailyReward();
+  const amount = preview ? preview.amount : pendingReward;
+  const index = preview ? preview.index : pendingIndex;
   const fromBalance = useRef(state.balance).current;
-  const toBalance = fromBalance + pendingReward;
-  const label = `${['1st', '2nd', '3rd'][pendingIndex] ?? '1st'} Check-in`;
+  const toBalance = fromBalance + amount;
+  const label = `${['1st', '2nd', '3rd'][index] ?? '1st'} Check-in`;
   return (
     <IslandDrop
       icon={<AtokToken size={32} spinning={false} />}
@@ -303,9 +305,9 @@ export function RewardIsland() {
         <Odometer from={fromBalance} to={toBalance} format={formatBalance} play={play} duration={0.7} stagger={0.07} />
       )}
       label={label}
-      value={`+${formatAtok(pendingReward)}`}
-      ariaLabel={`${label}: +${formatAtok(pendingReward)} ATOK. Balance ${formatBalance(toBalance)}`}
-      onDone={collect}
+      value={`+${formatAtok(amount)}`}
+      ariaLabel={`${label}: +${formatAtok(amount)} ATOK. Balance ${formatBalance(toBalance)}`}
+      onDone={preview ? closeRewardPreview : collect}
     />
   );
 }

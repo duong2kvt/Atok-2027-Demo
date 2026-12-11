@@ -1492,15 +1492,21 @@ h3 {
   border-radius: 24px;
   background: #fff;
   overflow: hidden;
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.04), 0 4px 16px -8px rgba(0, 0, 0, 0.16),
-    0 12px 40px -16px rgba(0, 0, 0, 0.12);
+  /* Figma: 1px inside stroke #f6f6f6 → #e6e6e6, 3 soft shadows */
+  border: 1px solid #eeeeee;
+  border-top-color: #f6f6f6;
+  border-bottom-color: #e6e6e6;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.04), 0 4px 16px -6px rgba(0, 0, 0, 0.16),
+    0 12px 40px -14px rgba(0, 0, 0, 0.12);
 }
 
 .dr3__top {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 4px;
   padding: 20px 20px 24px;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -1520,23 +1526,33 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* marks 20 · lines 90 · gap 5 → 270 wide, padding 0 40 32 */
 .dr3__progress {
   display: grid;
-  grid-template-columns: 1fr 1fr 2fr 1fr 2fr 1fr 1fr;
-  grid-template-rows: auto auto;
+  grid-template-columns: 20px 1fr 1fr 20px 1fr 1fr 20px;
+  grid-template-rows: 20px auto;
+  column-gap: 0;
   row-gap: 8px;
-  padding: 0 20px 24px;
+  padding: 0 40px 32px;
 }
 
 .dr3__amt {
   grid-row: 2;
   justify-self: center;
-  font-size: 12px;
-  line-height: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 500;
+  letter-spacing: -0.28px;
   color: var(--c-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.dr3__amt .atok-token {
+  flex: none;
 }
 
 .dr3__amt--0 {
@@ -1551,6 +1567,8 @@ h3 {
   grid-column: 7;
 }
 
+/* Figma "Mark": Disabled = 1px #010101@13% ring · Active = 1px #121212 ring ·
+   Completed = glossy #121212 disc with a white check */
 .mark {
   grid-row: 1;
   justify-self: center;
@@ -1558,34 +1576,47 @@ h3 {
   position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-pill);
-  border: 1px solid rgba(1, 1, 1, 0.13);
-  transition: border-color 0.3s;
-}
-
-.mark--active {
-  border-color: #3a9c4c;
-}
-
-.mark--completed {
-  border-color: transparent;
-}
-
-.mark__done {
-  display: grid;
-  place-items: center;
   width: 20px;
   height: 20px;
   border-radius: var(--r-pill);
-  background: #3a9c4c;
+  box-shadow: inset 0 0 0 1px rgba(1, 1, 1, 0.13);
+  background: #fff;
+  transition: box-shadow 0.3s;
+}
+
+.mark--active {
+  box-shadow: inset 0 0 0 1px #121212;
+}
+
+.mark--completed {
+  box-shadow: none;
+  background: transparent;
+}
+
+.mark__done {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background:
+    radial-gradient(60% 50% at 78% 10%, rgba(246, 244, 244, 0.55), transparent 70%),
+    #121212;
+  box-shadow: inset 0 0 4px 0.5px rgba(255, 255, 255, 0.55);
+}
+
+.mark__ping {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-pill);
+  border: 1px solid #121212;
+  pointer-events: none;
 }
 
 .dr3__line {
   grid-row: 1;
   align-self: center;
-  padding: 8px 0;
+  padding: 8px 5px;
 }
 
 .dr3__track {
@@ -1601,7 +1632,8 @@ h3 {
   position: absolute;
   inset: 0;
   border-radius: var(--r-pill);
-  background: #3a9c4c;
+  background: #121212;
+  box-shadow: inset 0 0 3px 0.5px rgba(255, 255, 255, 0.6);
   transform-origin: left center;
 }
 
@@ -1671,6 +1703,7 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   height: 48px;
   font-size: 18px;
   line-height: 24px;
@@ -1702,6 +1735,7 @@ h3 {
   position: absolute;
   top: -4px;
   right: 8px;
+  overflow: visible;
 }
 
 .ring48 {
@@ -1740,7 +1774,107 @@ h3 {
 }
 
 .dr3__bottom {
-  padding: 32px 16px 16px;
+  padding: 32px 12px 12px;
+}
+
+/* Check-in button (Figma 3602:81781): Default = glossy black pill with a soft white inner
+   edge glow · Countdown = light #f7f7f7 pill with a grey timer chip "03 | 59 | 59". */
+.cib {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 1000px;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.32px;
+  white-space: nowrap;
+}
+
+.cib--ready {
+  background: #121212;
+  color: #fdfdfd;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+}
+
+.cib__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 4px solid rgba(255, 255, 255, 0.72);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.cib__label {
+  position: relative;
+  padding: 0 8px;
+}
+
+.cib--wait {
+  background: #f7f7f7;
+  color: #121212;
+  padding: 0 16px;
+}
+
+.cib--wait .cib__label {
+  padding: 0;
+}
+
+.cib__timer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #d7d7d7;
+  overflow: hidden;
+  isolation: isolate;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.86);
+  font-variant-numeric: tabular-nums;
+  /* Figma "Edge glow": 4px white inside stroke, layer blur 12 */
+  box-shadow: inset 0 0 10px 2px rgba(255, 255, 255, 0.75);
+}
+
+/* digits are <b> – keep Figma Medium (500), not the browser's bold */
+.cib__timer b {
+  font-weight: 500;
+}
+
+.cib__timer-blob {
+  position: absolute;
+  left: 10px;
+  right: 11px;
+  top: 0;
+  bottom: 0;
+  border-radius: 50%;
+  background: #e8e3e3;
+  filter: blur(6px); /* Figma layer blur 12 ≈ CSS blur 6px */
+  z-index: -1;
+}
+
+.cib__timer-part {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cib__timer-part i {
+  display: inline-block;
+  width: 1px;
+  height: 12px;
+  margin: 0 8px;
+  background: rgba(0, 0, 0, 0.16);
 }
 
 /* BDR page */
@@ -1873,7 +2007,7 @@ h3 {
 .ri {
   position: absolute;
   inset: 0;
-  z-index: 30;
+  z-index: 40;
   pointer-events: none;
 }
 
@@ -2182,4 +2316,9 @@ h3 {
   border: 2px solid;
   border-radius: 50%;
   pointer-events: none;
+}
+
+/* odometer: digits that only exist in the new value grow in from zero width */
+.odo__lead {
+  overflow: hidden;
 }

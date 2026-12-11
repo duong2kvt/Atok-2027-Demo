@@ -14,6 +14,7 @@ type SheetContent = {
   title: string;
   description: string;
   primary: string;
+  shop?: boolean;
   secondary?: string;
   illustration: JSX.Element;
   toast?: string;
@@ -34,7 +35,7 @@ const CONTENT: Record<BonusKind, SheetContent> = {
     primary: 'Go to store',
     secondary: 'Cancel',
     illustration: <NftGlassBox />,
-    toast: 'Opening Store… (out of demo scope)',
+    shop: true,
   },
   distance: {
     title: 'Distance bonus',
@@ -46,7 +47,7 @@ const CONTENT: Record<BonusKind, SheetContent> = {
 
 /** Bottom-Sheet/Modal for the "Bonus" button – one variant per check-in. */
 export function BonusSheet() {
-  const { sheet, closeSheet, showToast } = useDailyReward();
+  const { sheet, closeSheet, showToast, openShop } = useDailyReward();
   const drag = useDragControls();
 
   useEffect(() => {
@@ -105,7 +106,8 @@ export function BonusSheet() {
               <Button
                 onClick={() => {
                   closeSheet();
-                  if (c.toast) showToast(c.toast);
+                  if (c.shop) openShop();
+                  else if (c.toast) showToast(c.toast);
                 }}
               >
                 {c.primary}

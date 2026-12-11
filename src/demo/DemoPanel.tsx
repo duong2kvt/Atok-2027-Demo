@@ -36,6 +36,8 @@ const RULE_NOTES: Record<DemoId, string[]> = {
   ],
 };
 
+const isMobileUi = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 719px), (pointer: coarse) and (max-height: 500px)').matches;
+
 export function DemoPanel() {
   const d = useDailyReward();
   const { now, state, phase, rules, demo } = d;
@@ -163,6 +165,25 @@ export function DemoPanel() {
               </button>
             ))}
           </div>
+          <span className="panel__label" style={{ marginTop: 10 }}>
+            Nút tắt xem nhanh Dynamic Island
+          </span>
+          <div className="reward-ui__options">
+            {(
+              [
+                [true, 'Hiện'],
+                [false, 'Ẩn'],
+              ] as const
+            ).map(([on, label]) => (
+              <button key={label} className={`chip ${d.islandShortcut === on ? 'is-active' : ''}`} onClick={() => d.setIslandShortcut(on)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="panel__hint">
+            {isMobileUi() ? 'Nút tròn có hình "đảo" nổi trên màn hình' : 'Thanh nhỏ cạnh điện thoại'}: chạm để xem lại thông báo Check-in / Distance / Avatar /
+            BDR mà không đổi dữ liệu.
+          </p>
         </div>
       )}
 
@@ -302,6 +323,42 @@ export function DemoPanel() {
           </div>
         )}
       </section>
+
+      {demo === 'd2' && (
+        <section className="panel__section">
+          <h2>Cửa hàng Digital Edition</h2>
+          <motion.button className="panel-btn panel-btn--primary" onClick={d.openShop} whileTap={{ scale: 0.97 }}>
+            <span className="panel-btn__icon">🛒</span>
+            Mở cửa hàng
+          </motion.button>
+          <p className="panel__hint">
+            Trong app: Bonus → Basic daily rewards → Go to store. Đang sở hữu {d.ownedDE.length} DE · BDR {rules.base.toFixed(4)} ATOK.
+          </p>
+          <div className="reward-ui">
+            <span className="panel__label">Xác thực khi Confirm</span>
+            <div className="reward-ui__options">
+              {(
+                [
+                  ['faceid', 'Face ID'],
+                  ['pin', 'Nhập PIN'],
+                ] as const
+              ).map(([id, label]) => (
+                <button key={id} className={`chip ${d.authMode === id ? 'is-active' : ''}`} onClick={() => d.setAuthMode(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="chips" style={{ marginTop: 10 }}>
+            <button className={`chip ${d.lowBalance ? 'is-active' : ''}`} onClick={() => d.setLowBalance(!d.lowBalance)}>
+              {d.lowBalance ? '✓ ' : ''}Số dư thấp (290.8826)
+            </button>
+            <button className="chip" onClick={d.resetShop}>
+              ↺ Reset cửa hàng
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="panel__section">
         <h2>Nhảy nhanh tới trạng thái</h2>
